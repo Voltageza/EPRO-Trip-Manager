@@ -188,16 +188,8 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
     }
   };
 
-  const buildWhatsAppLink = () => {
-    const elec = electricians.find(e => e.name === job.assigned_to);
-    if (!elec?.phone) return null;
-
-    // Clean phone number: remove spaces/dashes, ensure country code
-    let phone = elec.phone.replace(/[\s\-()]/g, '');
-    if (phone.startsWith('0')) phone = '27' + phone.slice(1); // SA country code
-    if (!phone.startsWith('+') && !phone.startsWith('27')) phone = '27' + phone;
-    phone = phone.replace('+', '');
-
+  // The WhatsApp message for the team: job details, plus links to the photos
+  const whatsAppText = () => {
     const lines = [
       `*${job.reference_number}*`,
       '',
@@ -212,9 +204,42 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
     if (job.special_instructions) lines.push(`*Instructions:* ${job.special_instructions}`);
     if (job.priority === 'urgent') lines.push('');
     if (job.priority === 'urgent') lines.push('⚠ *URGENT*');
+    return lines.join('\n');
+  };
+  // Photo links (open on any phone that is on Tailscale)
+  const photoLinks = () => (job.photos || []).map((p, i) => `Photo ${i + 1}: ${window.location.origin}/uploads/${p.filename}`);
 
-    const text = encodeURIComponent(lines.join('\n'));
-    return `https://wa.me/${phone}?text=${text}`;
+  const buildWhatsAppLink = () => {
+    const elec = electricians.find(e => e.name === job.assigned_to);
+    if (!elec?.phone) return null;
+
+    // Clean phone number: remove spaces/dashes, ensure country code
+    let phone = elec.phone.replace(/[\s\-()]/g, '');
+    if (phone.startsWith('0')) phone = '27' + phone.slice(1); // SA country code
+    if (!phone.startsWith('+') && !phone.startsWith('27')) phone = '27' + phone;
+    phone = phone.replace('+', '');
+
+    const links = photoLinks();
+    const text = whatsAppText() + (links.length ? `\n\n*Photos:*\n${links.join('\n')}` : '');
+    return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+  };
+
+  // Send the real photos: the computer's Share window opens (pick WhatsApp, then the person).
+  // The message text is also copied, in case WhatsApp drops it: paste it with Ctrl+V.
+  const canSharePhotos = typeof navigator !== 'undefined' && navigator.canShare && (job?.photos?.length > 0);
+  const sharePhotos = async () => {
+    try {
+      const files = await Promise.all(job.photos.map(async (p) => {
+        const blob = await (await fetch(`/uploads/${p.filename}`)).blob();
+        return new File([blob], p.original_name || p.filename, { type: blob.type || 'image/jpeg' });
+      }));
+      const text = whatsAppText();
+      await navigator.clipboard?.writeText(text).catch(() => {});
+      if (!navigator.canShare({ files })) throw new Error('This browser cannot share photos');
+      await navigator.share({ files, text, title: job.reference_number });
+    } catch (err) {
+      if (err.name !== 'AbortError') alert('Could not share the photos: ' + err.message);
+    }
   };
 
   if (loading) return <div className="job-detail-loading"><div className="spinner" /></div>;
@@ -396,6 +421,11 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
         ) : job.assigned_to ? (
           <p className="wa-hint">Add a phone number for {job.assigned_to} in Electricians to enable WhatsApp.</p>
         ) : null}
+        {job.assigned_to && canSharePhotos && (
+          <button className="btn-whatsapp btn-whatsapp--photos" onClick={sharePhotos}>
+            <WhatsAppIcon /> Send with {job.photos.length} photo{job.photos.length === 1 ? '' : 's'}
+          </button>
+        )}
       </div>
 
       {/* Sign-off: team's reason, or what was done + office buttons */}

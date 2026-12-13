@@ -605,3 +605,6 @@ input::placeholder, textarea::placeholder { color: #c5d0e8; }
 .customer-edit label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-dim); }
 .customer-edit input, .customer-edit textarea { padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.25); color: inherit; font: inherit; font-size: 15px; }
 .customer-edit-actions { display: flex; gap: 14px; align-items: center; }
+
+/* Second WhatsApp button: share the job with its photos */
+.btn-whatsapp--photos { margin-left: 10px; border: none; cursor: pointer; font: inherit; }
