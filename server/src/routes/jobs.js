@@ -812,10 +812,11 @@ router.post('/:id/finish', blockIfClosed, blockIfInvoiced, (req, res) => {
         const qty = Number(s.qty);
         const source = STOCK_SOURCES.includes(s.source) ? s.source : 'pulled';
         const description = String(s.description || '').trim();
-        // Pulled and boot stock come from the Pastel list (have a code); Other is typed
+        // Pulled and boot stock come from the Pastel list (have a code), or from a BOQ line
+        // that is not in the Pastel list (no code); Other is typed
         const code = source === 'other' ? 'OTHER' : String(s.code || '');
         const price = source === 'other' && Number(s.price) > 0 ? Number(s.price) : null;
-        if (code && description && qty > 0) addStock.run(req.params.id, code, description, qty, source, price);
+        if (description && qty > 0) addStock.run(req.params.id, code, description, qty, source, price);
       }
       // Trips: replace the links with what the team picked now, each with its role
       db.prepare('DELETE FROM job_trips WHERE job_id = ?').run(req.params.id);

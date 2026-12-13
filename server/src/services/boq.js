@@ -75,7 +75,8 @@ export function cleanBoq(rows) {
 // BOQ next to the stock used. used = job_stock rows [{ code, description, qty }].
 // diff = used - planned: above 0 is more than planned, below 0 is less.
 export function compareBoq(boq = [], used = []) {
-  const key = (r) => (r.code ? `c:${r.code.toUpperCase()}` : `d:${r.description.toLowerCase().trim()}`);
+  // Typed "Other" stock is saved with code OTHER: match those on the description
+  const key = (r) => (r.code && r.code !== 'OTHER' ? `c:${r.code.toUpperCase()}` : `d:${String(r.description).toLowerCase().trim()}`);
   const usedBy = new Map();
   for (const u of used) {
     const k = key(u);

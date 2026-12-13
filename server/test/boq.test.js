@@ -46,3 +46,10 @@ test('a plain word that happens to be a stock code is not taken as the code', ()
     { code: 'SOLAR41', description: 'SOLAR SPLICE JOINER AA', qty: 4 },
   ]);
 });
+
+test('typed Other stock (code OTHER) is matched on its description', () => {
+  const r = compareBoq([{ code: '', description: 'Earth spike', qty: 2 }],
+    [{ code: 'OTHER', description: 'Earth spike', qty: 2 }, { code: 'OTHER', description: 'Cable ties', qty: 1 }]);
+  assert.deepEqual(r.rows.map(x => x.diff), [0]);
+  assert.deepEqual(r.extra.map(x => x.description), ['Cable ties']);
+});

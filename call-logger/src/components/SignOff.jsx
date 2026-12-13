@@ -3,7 +3,7 @@ import {
   fetchJob, uploadPhotos, markNotFinished, finishJob, searchStock, fetchVehicles, fetchDayTrips, fetchSignoff,
 } from '../api/api.js';
 import Icon from './Icon.jsx';
-import { WAITING_REASONS, WORK_DONE, STOCK_SOURCES, TRIP_BLOCKS, tripBlockOf, tripTotals, workDoneLabel, hoursText, typeLabel, tripMapUrl, looksLikePrivateStop } from '../jobTypes.js';
+import { WAITING_REASONS, WORK_DONE, STOCK_SOURCES, TRIP_BLOCKS, tripBlockOf, tripTotals, workDoneLabel, hoursText, typeLabel, tripMapUrl, looksLikePrivateStop, parseSolar } from '../jobTypes.js';
 
 // Sign-off for one job card, made for the team leader on a phone or tablet.
 // Big clear buttons with simple line icons, one question per screen, almost no typing.
@@ -123,6 +123,13 @@ export default function SignOff({ jobId, teamLead, onClose }) {
     setOtherText('');
     setOtherPrice('');
   };
+  // Solar installs: the BOQ the office loaded. Tap a line to add it with the planned qty.
+  const boq = job && job.job_type === 'solar' ? (parseSolar(job).boq || []) : [];
+  const inStock = (b) => stock.some(s => s.source !== 'other' && (b.code ? s.code === b.code : s.description === b.description));
+  const addBoq = (b) => {
+    if (inStock(b)) return;
+    setStock(list => [...list, { code: b.code, description: b.description, qty: b.qty, source }]);
+  };
   const changeQty = (key, by) => setStock(list => list
     .map(s => (keyOf(s) === key ? { ...s, qty: Math.max(0, s.qty + by) } : s))
     .filter(s => s.qty > 0));
@@ -201,6 +208,17 @@ export default function SignOff({ jobId, teamLead, onClose }) {
               {job.customer_address && <span><Icon name="pin" size={18} /> {job.customer_address}</span>}
             </div>
           )}
+          {boq.length > 0 && (
+            <div className="fx-list fx-boq">
+              <div className="fx-group">BOQ for this job ({boq.length} items)</div>
+              {boq.map((b, i) => (
+                <div key={i} className="fx-row">
+                  <span><strong>{b.description}</strong>{b.code && <small>{b.code}</small>}</span>
+                  <b className="fx-boq-qty">{b.qty}</b>
+                </div>
+              ))}
+            </div>
+          )}
           <h2 className="fx-q">Is the job finished?</h2>
           <div className="fx-yesno">
             <button className="sq fx-big fx-big--yes" onClick={() => go('photos')}>
@@ -274,6 +292,17 @@ export default function SignOff({ jobId, teamLead, onClose }) {
           {/* 2. Pulled and boot: pick from the Pastel list. Other: type it. */}
           {source !== 'other' ? (
             <>
+              {boq.length > 0 && (
+                <div className="fx-list">
+                  <div className="fx-group">From the BOQ: tap Add, then fix the number</div>
+                  {boq.map((b, i) => (
+                    <button key={i} className="fx-row fx-row--hit" onClick={() => addBoq(b)} disabled={inStock(b)}>
+                      <span><strong>{b.description}</strong><small>{b.code || 'Not in stock list'} · BOQ {b.qty}</small></span>
+                      <span className="fx-add">{inStock(b) ? 'Added' : 'Add'}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="fx-search">
                 <Icon name="search" size={20} />
                 <input type="search" placeholder="Find stock, e.g. 20a breaker"
