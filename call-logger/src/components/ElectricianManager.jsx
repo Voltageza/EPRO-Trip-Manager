@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { fetchElectricians, createElectrician, updateElectrician, deleteElectrician } from '../api/api.js';
+import { fetchElectricians, createElectrician, updateElectrician, deleteElectrician, setElectricianPin } from '../api/api.js';
 
 export default function ElectricianManager({ onBack }) {
   const [electricians, setElectricians] = useState([]);
@@ -11,6 +11,8 @@ export default function ElectricianManager({ onBack }) {
   const [editName, setEditName] = useState('');
   const [editPhone, setEditPhone] = useState('');
   const [error, setError] = useState('');
+  const [pinFor, setPinFor] = useState(null);   // electrician id whose PIN is being set
+  const [pinValue, setPinValue] = useState('');
 
   const load = () => {
     fetchElectricians()
@@ -62,6 +64,19 @@ export default function ElectricianManager({ onBack }) {
     }
   };
 
+  // Field-app PIN (4 numbers). pin = null removes it, so that person cannot sign in.
+  const savePin = async (id, pin) => {
+    setError('');
+    try {
+      const updated = await setElectricianPin(id, pin);
+      setElectricians(prev => prev.map(e => (e.id === id ? updated : e)));
+      setPinFor(null);
+      setPinValue('');
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   const handleDelete = async (id, name) => {
     if (!confirm(`Remove ${name} from the electricians list?`)) return;
     try {
@@ -77,7 +92,7 @@ export default function ElectricianManager({ onBack }) {
       <div className="elec-header">
         <div>
           <h2>Electricians</h2>
-          <p className="elec-subtitle">Manage the list of electricians available for job assignment.</p>
+          <p className="elec-subtitle">Manage the electricians. Give each one a 4-number PIN to sign in on the field app (open <strong>/field</strong> on the tablet or phone). Only admins can set PINs.</p>
         </div>
         <button className="btn-text" onClick={onBack}>&larr; Back to calls</button>
       </div>
@@ -137,7 +152,21 @@ export default function ElectricianManager({ onBack }) {
                     <strong>{elec.name}</strong>
                     {elec.phone && <span className="elec-phone">{elec.phone}</span>}
                   </div>
+                  {pinFor === elec.id ? (
+                    <div className="elec-pin-row">
+                      <input type="password" inputMode="numeric" maxLength={4} placeholder="4 numbers" autoFocus
+                        value={pinValue} onChange={e => setPinValue(e.target.value.replace(/\D/g, ''))} />
+                      <button className="btn-primary" disabled={pinValue.length !== 4} onClick={() => savePin(elec.id, pinValue)}>Save PIN</button>
+                      {elec.has_pin && <button className="btn-danger-text" onClick={() => savePin(elec.id, null)}>Remove PIN</button>}
+                      <button className="btn-text" onClick={() => { setPinFor(null); setPinValue(''); }}>Cancel</button>
+                    </div>
+                  ) : (
+                    <span className={`elec-pin ${elec.has_pin ? 'elec-pin--on' : ''}`}>
+                      {elec.has_pin ? 'Field app PIN set' : 'No field app PIN'}
+                    </span>
+                  )}
                   <div className="elec-actions">
+                    <button className="btn-text" onClick={() => { setPinFor(elec.id); setPinValue(''); }}>{elec.has_pin ? 'Change PIN' : 'Set PIN'}</button>
                     <button className="btn-text" onClick={() => startEdit(elec)}>Edit</button>
                     <button className="btn-danger-text" onClick={() => handleDelete(elec.id, elec.name)}>Remove</button>
                   </div>

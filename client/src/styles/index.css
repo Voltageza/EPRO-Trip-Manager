@@ -3410,3 +3410,140 @@ body {
   color: var(--ink-muted);
   font-style: italic;
 }
+
+/* ===== Front page ===== */
+.lp { min-height: 100vh; display: flex; flex-direction: column; background: #070d1c; }
+.lp-bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .7rem 6vw; background: #fff; }
+.lp-logo { display: flex; align-items: center; gap: .55rem; font-weight: 700; font-size: 1.15rem; color: #1a1f36; }
+.lp-mark { width: 20px; height: 20px; border-radius: 50%; border: 4px solid #f5b81c; }
+.lp-bar nav { display: flex; align-items: center; gap: 1.25rem; }
+.lp-bar a { color: #1a1f36; text-decoration: none; font-weight: 600; font-size: .9rem; }
+.lp-bar .lp-cta { background: #f5b81c; padding: .5rem 1rem; border-radius: 4px; }
+
+/* Sunrise glow over a night sky, with a faint solar-panel grid */
+.lp-hero {
+  flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+  gap: 2.5rem; align-content: center; align-items: center; padding: 3rem 6vw;
+  background:
+    radial-gradient(ellipse at 0% 100%, rgba(245,184,28,.35), transparent 45%),
+    radial-gradient(ellipse at 15% 0%, rgba(61,120,220,.55), transparent 55%),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.04) 0 1px, transparent 1px 70px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.04) 0 1px, transparent 1px 44px),
+    #070d1c;
+}
+.lp-hero-text h1 { color: #fff; font-size: clamp(2rem, 4.5vw, 3.5rem); line-height: 1.1; margin: 0 0 1rem; }
+.lp-hero-text p { color: #c5d0e8; font-size: 1.1rem; margin: 0; }
+.lp-hero .login-card { width: 100%; justify-self: end; }
+
+.lp-cards { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+.lp-card { display: block; padding: 1.5rem; border-radius: 8px; text-decoration: none; color: #fff;
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(8px); }
+.lp-card:hover { background: rgba(255,255,255,.12); }
+.lp-card h3 { margin: 0 0 .4rem; color: #fff; }
+.lp-card p { margin: 0 0 1.2rem; color: #c5d0e8; }
+.lp-card span { font-weight: 600; }
+
+@media (max-width: 800px) {
+  .lp-hero { grid-template-columns: 1fr; }
+  .lp-hero .login-card { justify-self: stretch; }
+  .lp-cards { grid-template-columns: 1fr; }
+}
+
+/* Sign-in box: dark glass, matching the two cards */
+.lp-hero .login-card { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16);
+  border-radius: 8px; box-shadow: none; backdrop-filter: blur(8px); }
+.lp-hero .login-card::before { display: none; }
+.lp-hero .login-brand { border-bottom-color: rgba(255,255,255,.14); }
+.lp-hero .login-brand h2, .lp-hero .login-title { color: #fff; font-family: inherit; }
+.lp-hero .login-subtitle, .lp-hero .login-field label, .lp-hero .login-hint { color: #c5d0e8; }
+.lp-hero .login-field input, .lp-hero .login-field select {
+  background: rgba(7,13,28,.6); border: 1px solid rgba(255,255,255,.22); color: #fff; }
+.lp-hero .login-field select option { background: #0f1830; }
+.lp-hero .login-field input:focus, .lp-hero .login-field select:focus {
+  border-color: #f5b81c; box-shadow: 0 0 0 3px rgba(245,184,28,.25); outline: none; }
+/* Stop the browser's auto-fill from painting the boxes pale blue */
+.lp-hero .login-field input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 100px #101a33 inset; -webkit-text-fill-color: #fff; caret-color: #fff; }
+.lp-hero .login-btn { background: #f5b81c; border-color: #f5b81c; color: #1a1f36; box-shadow: none; }
+.lp-hero .login-btn:hover:not(:disabled) { background: #ffc93a; }
+
+/* ===== Dark theme: matches the front page (navy + yellow) ===== */
+:root {
+  color-scheme: dark;
+  --paper: #070d1c;  --paper-raised: #111a30;  --paper-recessed: #0b1326;
+  --paper-hover: #18233f;  --paper-active: #202d4e;
+  --ink: #f2f5fc;  --ink-dim: #c5d0e8;  --ink-muted: #93a1c4;  --ink-faint: #5d6a8c;
+  --rule: #2b3654;  --rule-soft: #212b46;
+  --voltage: #f5b81c;  --voltage-hot: #ffc93a;  --voltage-wash: rgba(245,184,28,.14);
+  --voltage-ring: rgba(245,184,28,.3);  --voltage-glow: rgba(245,184,28,.18);
+  --copper: #6ea0ff;  --copper-hot: #8bb4ff;  --copper-wash: rgba(110,160,255,.14);
+  --private-hue: #b39cf5;  --private-wash: rgba(179,156,245,.16);
+  --live: #4cc77a;  --live-wash: rgba(76,199,122,.15);
+  --caution: #f0a93a;  --caution-wash: rgba(240,169,58,.15);
+  --fault: #ff7b6e;  --fault-wash: rgba(255,123,110,.15);
+  --font-display: var(--font-body);
+}
+body { background-color: #070d1c; }
+body { background-image: none; }
+.sidebar-brand::after,
+.month-calendar::before,
+.cal-nav:hover,
+.cal-cell--selected,
+.add-trip-btn,
+.add-trip-btn:hover,
+.kpi-card:hover::before,
+.sync-btn:hover:not(:disabled),
+.day-header::after,
+.day-action-btn:hover:not(:disabled),
+.day-progress-fill,
+.business-toggle.is-business .toggle-option.business,
+.route-dot.start,
+.route-line,
+.geo-add-form button,
+.spare-form button[type="submit"],
+.spare-form button[type="submit"]:hover:not(:disabled),
+.trip-actions button,
+.trip-actions button:hover:not(:disabled),
+.day-report::before,
+.day-report-btn,
+.day-report-btn:hover:not(:disabled),
+.vehicle-action-btn:hover,
+.vehicle-refresh-btn,
+.vehicle-refresh-btn:hover:not(:disabled),
+.trip-card.drop-target::after,
+.merged-badge,
+.unmerge-btn:hover:not(:disabled),
+.login-card::before,
+.login-btn,
+.login-btn:hover:not(:disabled),
+.um-btn:hover,
+.um-create-btn,
+.um-create-btn:hover,
+.job-link-btn:hover,
+.job-link-action:hover,
+.view-toggle-btn.active,
+.claim-btn,
+.claim-btn:hover:not(:disabled),
+.nav-badge,
+.report-type-btn.active,
+.report-btn-preview,
+.report-btn-preview:hover:not(:disabled),
+.atm-modal::before,
+.atm-toggle-btn.active,
+.atm-btn-save,
+.atm-btn-save:hover:not(:disabled),
+.atm-route-chip { color: #111a30; }
+
+/* Tidy-ups for the dark theme */
+.cal-cell--selected, .cal-cell--selected * { color: #111a30; }
+.sync-btn { background: var(--paper-hover); color: var(--ink); border: 1px solid var(--rule); }
+
+.cal-cell.cal-cell--selected, .cal-cell.cal-cell--selected:hover:not(:disabled), .cal-cell--selected * { color: #111a30 !important; }
+
+/* Front page: our own night-time globe (drawn for us, George marked) */
+.lp-hero {
+  background:
+    linear-gradient(90deg, rgba(7,13,28,.82) 0%, rgba(7,13,28,.25) 45%, transparent 70%),
+    url('../assets/globe.jpg') center 92% / cover no-repeat,
+    #070d1c;
+}

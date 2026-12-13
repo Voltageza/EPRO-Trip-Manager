@@ -1,17 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { fetchJob, updateJob, deleteJob, uploadPhotos, deletePhoto, fetchElectricians, fetchLinkedTrips, resendWebhook } from '../api/api.js';
+import { fetchJob, updateJob, deleteJob, uploadPhotos, deletePhoto, fetchElectricians, fetchLinkedTrips, resendWebhook, archiveJob, restoreJob, fetchJobHistory, fetchTeams } from '../api/api.js';
+import { useAuth } from '../context/AuthContext.jsx';
+import { JOB_TYPES, typeLabel, STATUS_LABEL } from '../jobTypes.js';
+import SignOffReview from './SignOffReview.jsx';
+import CustomerSearch from './CustomerSearch.jsx';
 
+// Statuses the office can pick by hand. Not finished / Done / Invoiced are set by sign-off.
 const STATUS_OPTIONS = [
   { value: 'unassigned', label: 'Unassigned' },
   { value: 'assigned', label: 'Assigned' },
   { value: 'in_progress', label: 'In Progress' },
-  { value: 'complete', label: 'Complete' },
-  { value: 'incomplete', label: 'Incomplete' },
 ];
 
 export default function JobDetail({ jobId, onBack, onUpdated }) {
   const [job, setJob] = useState(null);
   const [electricians, setElectricians] = useState([]);
+  const [teams, setTeams] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [editFields, setEditFields] = useState({});
@@ -19,6 +23,9 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
   const [uploading, setUploading] = useState(false);
   const [toast, setToast] = useState('');
   const [linkedTrips, setLinkedTrips] = useState([]);
+  const [history, setHistory] = useState([]);
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
 
   const loadJob = async () => {
     try {
@@ -36,10 +43,18 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
     fetchElectricians()
       .then(setElectricians)
       .catch(() => {});
+    fetchTeams()
+      .then(setTeams)
+      .catch(() => {});
     fetchLinkedTrips(jobId)
       .then(setLinkedTrips)
       .catch(() => {});
   }, [jobId]);
+
+  // Reload the history whenever the card changes
+  useEffect(() => {
+    fetchJobHistory(jobId).then(setHistory).catch(() => {});
+  }, [jobId, job]);
 
   const showToast = (msg) => {
     setToast(msg);
@@ -62,7 +77,7 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
       const updated = await updateJob(jobId, { assigned_to: assigned_to || null });
       setJob(prev => ({ ...prev, ...updated }));
       onUpdated?.();
-      showToast('Electrician updated');
+      showToast('Team updated');
     } catch (err) {
       alert(err.message);
     }
@@ -70,9 +85,12 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
 
   const startEditing = () => {
     setEditFields({
+      customer: job.customer_id ? { id: job.customer_id, name: job.customer_name, phone: job.customer_phone } : null,
+      customerText: '',
       description: job.description || '',
       special_instructions: job.special_instructions || '',
       priority: job.priority,
+      job_type: job.job_type || 'electrical',
     });
     setEditing(true);
   };
@@ -80,7 +98,12 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
   const saveEdits = async () => {
     setSaving(true);
     try {
-      const updated = await updateJob(jobId, editFields);
+      const { customer, customerText, ...fields } = editFields;
+      if (!customer && customerText.trim()) {
+        alert(`"${customerText.trim()}" is not picked yet. Tap the customer in the list, or tap "+ Add new customer".`);
+        return;
+      }
+      const updated = await updateJob(jobId, { ...fields, customer_id: customer?.id ?? null });
       setJob(prev => ({ ...prev, ...updated }));
       setEditing(false);
       onUpdated?.();
@@ -123,11 +146,33 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
   };
 
   const handleDeleteJob = async () => {
-    if (!confirm(`Delete job ${job.reference_number}? This cannot be undone.`)) return;
+    if (!confirm(`Delete job ${job.reference_number}? An admin can restore it later.`)) return;
     try {
       await deleteJob(jobId);
       onUpdated?.();
       onBack();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  const handleArchive = async () => {
+    if (!confirm(`Archive job ${job.reference_number}?`)) return;
+    try {
+      await archiveJob(jobId);
+      onUpdated?.();
+      onBack();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  const handleRestore = async () => {
+    try {
+      await restoreJob(jobId);
+      await loadJob();
+      onUpdated?.();
+      showToast('Job restored');
     } catch (err) {
       alert(err.message);
     }
@@ -186,25 +231,41 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
       {toast && <div className="toast">{toast}</div>}
 
       <div className="job-detail-nav">
-        <button className="btn-text" onClick={onBack}>&larr; Back to list</button>
+        <button className="btn-text" onClick={onBack}>&larr; Back</button>
         <div className="job-detail-nav-actions">
           <button className="btn-text" onClick={handleResendWebhook} title="Re-fire this job to n8n / MS To-Do">
             &#x21BA; Resend to n8n
           </button>
-          <button className="btn-danger-text" onClick={handleDeleteJob}>Delete Job</button>
+          {(job.archived_at || job.deleted_at) ? (
+            <button className="btn-text" onClick={handleRestore}>Restore</button>
+          ) : (
+            <button className="btn-text" onClick={handleArchive}>Archive</button>
+          )}
+          {isAdmin && !job.deleted_at && (
+            <button className="btn-danger-text" onClick={handleDeleteJob}>Delete Job</button>
+          )}
         </div>
       </div>
 
-      <div className="job-detail-header">
+      <div className={`job-detail-header sq--${job.job_type || 'electrical'}`}>
         <div>
+          <span className="job-detail-type">{typeLabel(job.job_type)}</span>
           <h2 className="job-detail-ref">{job.reference_number}</h2>
+          {job.customer_name && <div className="job-detail-client">{job.customer_name}</div>}
+          {job.description && <div className="job-detail-desc">{job.description}</div>}
           <span className="job-detail-date">Created {createdDate}</span>
           {job.created_by_name && <span className="job-detail-by"> by {job.created_by_name}</span>}
         </div>
         <span className={`badge badge-lg badge-status-${job.status}`}>
-          {STATUS_OPTIONS.find(s => s.value === job.status)?.label}
+          {STATUS_LABEL[job.status] || job.status}
         </span>
       </div>
+
+      {(job.archived_at || job.deleted_at) && (
+        <div className="detail-section">
+          <strong>{job.deleted_at ? 'Deleted' : 'Archived'} job card.</strong> Restore it to make changes.
+        </div>
+      )}
 
       {/* Customer info */}
       {job.customer_name && (
@@ -223,11 +284,17 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
       <div className="detail-section">
         <div className="detail-section-header">
           <h3>Details</h3>
-          {!editing && <button className="btn-text" onClick={startEditing}>Edit</button>}
+          {!editing && !job.invoiced_at && <button className="btn-text" onClick={startEditing}>Edit</button>}
         </div>
 
         {editing ? (
           <div className="detail-edit-form">
+            <label>Customer</label>
+            <CustomerSearch
+              value={editFields.customer}
+              onChange={c => setEditFields(f => ({ ...f, customer: c }))}
+              onTyping={t => setEditFields(f => ({ ...f, customerText: t }))}
+            />
             <label>Description</label>
             <textarea
               value={editFields.description}
@@ -248,6 +315,13 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
               <option value="low">Low</option>
               <option value="normal">Normal</option>
               <option value="urgent">Urgent</option>
+            </select>
+            <label>Job type</label>
+            <select
+              value={editFields.job_type}
+              onChange={e => setEditFields(f => ({ ...f, job_type: e.target.value }))}
+            >
+              {JOB_TYPES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
             </select>
             <div className="detail-edit-actions">
               <button className="btn-primary" onClick={saveEdits} disabled={saving}>
@@ -279,15 +353,20 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
         <h3>Assignment & Status</h3>
         <div className="detail-controls">
           <div className="detail-control">
-            <label>Assigned Electrician</label>
+            <label>Assigned team</label>
+            {/* Jobs go to a team. The team is named after its lead electrician, so the card stores the lead's name. */}
             <select
               value={job.assigned_to || ''}
+              disabled={Boolean(job.invoiced_at)}
               onChange={e => handleAssign(e.target.value)}
             >
               <option value="">Unassigned</option>
-              {electricians.map(e => (
-                <option key={e.id} value={e.name}>
-                  {e.name}
+              {job.assigned_to && !teams.some(t => t.lead === job.assigned_to) && (
+                <option value={job.assigned_to} disabled>{job.assigned_to} (not a team)</option>
+              )}
+              {teams.map(t => (
+                <option key={t.id} value={t.lead}>
+                  {t.lead}{t.helpers.length ? ` (with ${t.helpers.join(', ')})` : ''}
                 </option>
               ))}
             </select>
@@ -296,8 +375,12 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
             <label>Status</label>
             <select
               value={job.status}
+              disabled={Boolean(job.invoiced_at)}
               onChange={e => handleStatusChange(e.target.value)}
             >
+              {!STATUS_OPTIONS.some(s => s.value === job.status) && (
+                <option value={job.status} disabled>{STATUS_LABEL[job.status] || job.status}</option>
+              )}
               {STATUS_OPTIONS.map(s => (
                 <option key={s.value} value={s.value}>{s.label}</option>
               ))}
@@ -312,6 +395,9 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
           <p className="wa-hint">Add a phone number for {job.assigned_to} in Electricians to enable WhatsApp.</p>
         ) : null}
       </div>
+
+      {/* Sign-off: team's reason, or what was done + office buttons */}
+      <SignOffReview job={job} isAdmin={isAdmin} onChanged={() => { loadJob(); onUpdated?.(); }} />
 
       {/* Linked Trips */}
       {linkedTrips.length > 0 && (
@@ -374,6 +460,18 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
         ) : (
           <p className="detail-no-photos">No photos attached</p>
         )}
+      </div>
+
+      {/* History: who did what */}
+      <div className="detail-section">
+        <h3>History</h3>
+        {history.length === 0 && <p className="detail-no-photos">No changes recorded yet</p>}
+        {history.map(h => (
+          <div key={h.id}>
+            {new Date(h.at).toLocaleString('en-ZA')} &middot; <strong>{h.user_name}</strong> &middot; {h.action}
+            {h.new_value && <div><small>{h.old_value ? `${h.old_value} → ` : ''}{h.new_value}</small></div>}
+          </div>
+        ))}
       </div>
     </div>
   );

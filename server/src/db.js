@@ -225,4 +225,83 @@ db.exec(`
   );
 `);
 
+// Migration: archive / safe-delete columns (cards and photos are hidden, never removed)
+function addColumn(table, column, type) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all();
+  if (!cols.find(c => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+}
+addColumn('jobs', 'archived_at', 'TEXT');
+addColumn('jobs', 'deleted_at', 'TEXT');
+addColumn('job_photos', 'deleted_at', 'TEXT');
+
+// Job card type: electrical, solar, workshop, third_party, breakdown (existing cards become electrical)
+addColumn('jobs', 'job_type', "TEXT NOT NULL DEFAULT 'electrical'");
+
+// Electrical teams: named after the lead electrician; removed teams are archived, never deleted
+db.exec(`
+  CREATE TABLE IF NOT EXISTS teams (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    lead TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    archived_at TEXT
+  );
+  CREATE TABLE IF NOT EXISTS team_members (
+    team_id INTEGER NOT NULL REFERENCES teams(id),
+    name TEXT NOT NULL,
+    PRIMARY KEY (team_id, name)
+  );
+`);
+
+// Job card sign-off (13 Dec 2026)
+//  status 'waiting'  = team says "not finished yet" (reason in waiting_reason)
+//  status 'done'     = team signed it off, waiting for the office ("Ready to invoice")
+//  status 'complete' = office typed it into Pastel and closed the card (invoiced_at set)
+addColumn('jobs', 'waiting_reason', 'TEXT');   // need_stock | tomorrow | no_customer | other
+addColumn('jobs', 'waiting_note', 'TEXT');
+addColumn('jobs', 'work_done', 'TEXT');        // JSON list of the tiles that were ticked
+addColumn('jobs', 'work_note', 'TEXT');
+addColumn('jobs', 'vehicle_reg', 'TEXT');      // bakkie used for the job
+addColumn('jobs', 'finished_at', 'TEXT');
+addColumn('jobs', 'finished_by', 'TEXT');
+addColumn('jobs', 'invoiced_at', 'TEXT');
+addColumn('jobs', 'invoiced_by', 'TEXT');
+addColumn('jobs', 'sent_back_reason', 'TEXT');
+
+// Stock used on a job, picked from the Pastel stock list
+db.exec(`
+  CREATE TABLE IF NOT EXISTS job_stock (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    job_id      INTEGER NOT NULL REFERENCES jobs(id),
+    code        TEXT NOT NULL,
+    description TEXT NOT NULL,
+    qty         REAL NOT NULL
+  );
+`);
+
+// Where each stock item came from: pulled (from the store for this job), boot (kept in the bakkie,
+// must be put back), other (bought locally / from the customer; typed, with an optional price)
+addColumn('job_stock', 'source', "TEXT NOT NULL DEFAULT 'pulled'");
+addColumn('job_stock', 'price', 'REAL');
+
+// Which part of the job a linked trip is: to (ends at the customer), stock (fetch stock), home (back to office)
+addColumn('job_trips', 'role', "TEXT NOT NULL DEFAULT 'to'");
+
+// Electricians' field app: 4-digit PIN (stored scrambled, never as the PIN itself)
+addColumn('electricians', 'pin_hash', 'TEXT');
+
+// Lunch breaks, per team per day (team = its lead's name). Times are ISO with the SA offset.
+// The field app starts/ends them; the office can add one the team forgot, or remove a wrong one.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS team_breaks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    team_lead TEXT NOT NULL,
+    day TEXT NOT NULL,
+    start_at TEXT NOT NULL,
+    end_at TEXT,
+    created_by TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_team_breaks_day ON team_breaks(team_lead, day);
+`);
+
 export default db;

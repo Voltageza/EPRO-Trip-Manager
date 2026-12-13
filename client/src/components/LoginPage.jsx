@@ -62,10 +62,26 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="login-page">
-      <div className="login-card">
+    <div className="lp">
+      {/* Top bar */}
+      <header className="lp-bar">
+        <span className="lp-logo"><span className="lp-mark" /> Electrical Pro</span>
+        <nav>
+          <a href="/call-logger/">Job Cards</a>
+          <a href="#sign-in" className="lp-cta">Sign In</a>
+        </nav>
+      </header>
+
+      {/* Dark hero with the sign-in box */}
+      <section className="lp-hero">
+        <div className="lp-hero-text">
+          <h1>Every job, every trip, in one place</h1>
+          <p>Log the call, send the team, and keep the record of who did what.</p>
+        </div>
+
+      <div className="login-card" id="sign-in">
         <div className="login-brand">
-          <h1>E-Pro Trip Manager</h1>
+          <h2>E-Pro Trip Manager</h2>
           <span className="login-subtitle">Fleet Tracking & Reports</span>
         </div>
 
@@ -112,7 +128,7 @@ export default function LoginPage() {
               onChange={e => setPassword(e.target.value)}
               autoComplete={needsSetup ? 'new-password' : 'current-password'}
               required
-              minLength={4}
+              minLength={10}
             />
           </div>
 
@@ -141,6 +157,21 @@ export default function LoginPage() {
           </button>
         </form>
       </div>
+
+        {/* The two parts of the system */}
+        <div className="lp-cards">
+          <a className="lp-card" href="/call-logger/">
+            <h3>Job Cards</h3>
+            <p>Log service calls, assign electricians and follow each job to completion.</p>
+            <span>Open Job Cards &rarr;</span>
+          </a>
+          <a className="lp-card" href="#sign-in">
+            <h3>Trips &amp; Vehicles</h3>
+            <p>Review trips, link them to jobs and send the reports.</p>
+            <span>Sign in above &rarr;</span>
+          </a>
+        </div>
+      </section>
     </div>
   );
 }

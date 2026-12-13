@@ -66,7 +66,7 @@ const getLinkedJob = db.prepare(`
   SELECT j.reference_number, j.description AS job_description, j.status,
          c.name AS customer_name
   FROM job_trips jt
-  JOIN jobs j ON jt.job_id = j.id
+  JOIN jobs j ON jt.job_id = j.id AND j.deleted_at IS NULL
   LEFT JOIN customers c ON j.customer_id = c.id
   WHERE jt.trip_id = ?
   LIMIT 1
@@ -191,14 +191,22 @@ function haversineMeters(lat1, lng1, lat2, lng2) {
 }
 
 /**
- * Find a custom location name for given coordinates (within 100m).
+ * Find the closest custom location name within 100m of the given coordinates.
+ * Uses closest-match (same as the front-end) so the right name wins when
+ * multiple saved locations overlap.
  */
-function findLocationName(lat, lng, locations) {
+function findLocationName(lat, lng, locations, radius = 100) {
   if (!lat || !lng) return null;
+  let best = null;
+  let bestDist = radius;
   for (const loc of locations) {
-    if (haversineMeters(lat, lng, loc.lat, loc.lng) <= 100) return loc.name;
+    const d = haversineMeters(lat, lng, loc.lat, loc.lng);
+    if (d < bestDist) {
+      best = loc;
+      bestDist = d;
+    }
   }
-  return null;
+  return best ? best.name : null;
 }
 
 /**

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
-import { listUsers, createUser, setUserActive, resetPassword, setDefaultVehicle, deleteUser } from '../services/authService.js';
+import db from '../db.js';
+import { listUsers, createUser, setUserActive, resetPassword, setDefaultVehicle } from '../services/authService.js';
 
 const router = Router();
 
@@ -18,8 +19,8 @@ router.post('/users', async (req, res) => {
   if (!username || !password) {
     return res.status(400).json({ error: 'Username and password required' });
   }
-  if (password.length < 4) {
-    return res.status(400).json({ error: 'Password must be at least 4 characters' });
+  if (password.length < 10) {
+    return res.status(400).json({ error: 'Password must be at least 10 characters' });
   }
 
   try {
@@ -38,14 +39,18 @@ router.patch('/users/:id', async (req, res) => {
   const id = parseInt(req.params.id);
   const { is_active, password, default_vehicle } = req.body;
 
+  if (id === req.user.id && is_active !== undefined && !is_active) {
+    return res.status(400).json({ error: 'You cannot disable your own account' });
+  }
+
   try {
     let user;
     if (is_active !== undefined) {
       user = setUserActive(id, is_active);
     }
     if (password) {
-      if (password.length < 4) {
-        return res.status(400).json({ error: 'Password must be at least 4 characters' });
+      if (password.length < 10) {
+        return res.status(400).json({ error: 'Password must be at least 10 characters' });
       }
       user = await resetPassword(id, password);
     }
@@ -61,18 +66,10 @@ router.patch('/users/:id', async (req, res) => {
   }
 });
 
-// Delete user (cannot delete self)
-router.delete('/users/:id', (req, res) => {
-  const id = parseInt(req.params.id);
-  if (id === req.user.id) {
-    return res.status(400).json({ error: 'Cannot delete your own account' });
-  }
-
-  const result = deleteUser(id);
-  if (result.changes === 0) {
-    return res.status(404).json({ error: 'User not found' });
-  }
-  res.json({ success: true });
+// Activity log, newest first (admin only)
+router.get('/activity', (req, res) => {
+  const limit = Math.min(parseInt(req.query.limit, 10) || 200, 1000);
+  res.json(db.prepare('SELECT * FROM activity_log ORDER BY id DESC LIMIT ?').all(limit));
 });
 
 export default router;

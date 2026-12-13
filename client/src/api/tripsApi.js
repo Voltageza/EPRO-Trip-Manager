@@ -84,12 +84,9 @@ export async function updateUserApi(id, fields) {
   return res.json();
 }
 
-export async function deleteUserApi(id) {
-  const res = await authFetch(`${BASE}/admin/users/${id}`, { method: 'DELETE' });
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data.error || 'Failed to delete user');
-  }
+export async function fetchActivityApi() {
+  const res = await authFetch(`${BASE}/admin/activity`);
+  if (!res.ok) throw new Error('Failed to fetch activity log');
   return res.json();
 }
 

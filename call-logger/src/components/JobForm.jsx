@@ -1,23 +1,26 @@
 import React, { useState, useEffect, useRef } from 'react';
 import CustomerSearch from './CustomerSearch.jsx';
 import PhotoUpload from './PhotoUpload.jsx';
-import { createJob, uploadPhotos, fetchElectricians } from '../api/api.js';
+import { createJob, uploadPhotos, fetchTeams } from '../api/api.js';
+import { JOB_TYPES } from '../jobTypes.js';
 
-export default function JobForm({ onCreated, onCancel }) {
+export default function JobForm({ onCreated, onCancel, defaultType = 'electrical' }) {
+  const [jobType, setJobType] = useState(defaultType);
   const [customer, setCustomer] = useState(null);
+  const [customerText, setCustomerText] = useState(''); // typed in the customer box but not picked yet
   const [assignedTo, setAssignedTo] = useState('');
   const [description, setDescription] = useState('');
   const [specialInstructions, setSpecialInstructions] = useState('');
   const [priority, setPriority] = useState('normal');
   const [photos, setPhotos] = useState([]);
-  const [electricians, setElectricians] = useState([]);
+  const [teams, setTeams] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const submittingRef = useRef(false);
 
   useEffect(() => {
-    fetchElectricians()
-      .then(setElectricians)
+    fetchTeams()
+      .then(setTeams)
       .catch(() => {});
   }, []);
 
@@ -26,6 +29,11 @@ export default function JobForm({ onCreated, onCancel }) {
     if (submittingRef.current) return;
     if (!description.trim()) {
       setError('Please enter a job description');
+      return;
+    }
+    // A typed name is only a search: it is not saved unless a customer is picked
+    if (!customer && customerText.trim()) {
+      setError(`"${customerText.trim()}" is not picked yet. Tap the customer in the list, or tap "+ Add new customer".`);
       return;
     }
     submittingRef.current = true;
@@ -39,6 +47,7 @@ export default function JobForm({ onCreated, onCancel }) {
         description: description.trim(),
         special_instructions: specialInstructions.trim() || null,
         priority,
+        job_type: jobType,
       });
 
       if (photos.length > 0) {
@@ -65,8 +74,22 @@ export default function JobForm({ onCreated, onCancel }) {
 
       <form onSubmit={handleSubmit} className="job-form">
         <div className="form-section">
+          <label className="form-label">Job type</label>
+          <div className="type-picker">
+            {JOB_TYPES.map(t => (
+              <button type="button" key={t.id}
+                className={`sq type-pick sq--${t.id} ${jobType === t.id ? 'type-pick--on' : ''}`}
+                aria-pressed={jobType === t.id}
+                onClick={() => setJobType(t.id)}>
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="form-section">
           <label className="form-label">Customer</label>
-          <CustomerSearch value={customer} onChange={setCustomer} />
+          <CustomerSearch value={customer} onChange={setCustomer} onTyping={setCustomerText} />
         </div>
 
         <div className="form-section">
@@ -94,16 +117,17 @@ export default function JobForm({ onCreated, onCancel }) {
 
         <div className="form-row">
           <div className="form-section form-section-half">
-            <label className="form-label" htmlFor="assignedTo">Assign Electrician</label>
+            <label className="form-label" htmlFor="assignedTo">Assign team</label>
+            {/* A team is named after its lead electrician; the card stores the lead's name */}
             <select
               id="assignedTo"
               value={assignedTo}
               onChange={e => setAssignedTo(e.target.value)}
             >
               <option value="">Unassigned</option>
-              {electricians.map(e => (
-                <option key={e.id} value={e.name}>
-                  {e.name}
+              {teams.map(t => (
+                <option key={t.id} value={t.lead}>
+                  {t.lead}{t.helpers.length ? ` (with ${t.helpers.join(', ')})` : ''}
                 </option>
               ))}
             </select>
