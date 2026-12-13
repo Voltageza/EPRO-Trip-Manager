@@ -240,7 +240,11 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
       if (!navigator.canShare({ files })) throw new Error('This browser cannot share photos');
       await navigator.share({ files, text, title: job.reference_number });
     } catch (err) {
-      if (err.name !== 'AbortError') alert('Could not share the photos: ' + err.message);
+      if (err.name === 'AbortError') return;
+      // Share window not available: open the normal WhatsApp chat instead (photo links are in the text)
+      const link = buildWhatsAppLink();
+      if (link) window.open(link, '_blank', 'noopener');
+      else alert('Could not share the photos: ' + err.message);
     }
   };
 
@@ -416,18 +420,19 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
             </select>
           </div>
         </div>
-        {whatsappLink ? (
+        {/* One WhatsApp button. With photos: the Share window sends the real photos (pick WhatsApp,
+            then the person). Without photos: opens WhatsApp straight to the team leader. */}
+        {job.assigned_to && canSharePhotos ? (
+          <button className="btn-whatsapp" onClick={sharePhotos}>
+            <WhatsAppIcon /> Send to {job.assigned_to} via WhatsApp ({job.photos.length} photo{job.photos.length === 1 ? '' : 's'})
+          </button>
+        ) : whatsappLink ? (
           <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="btn-whatsapp">
             <WhatsAppIcon /> Send to {job.assigned_to} via WhatsApp
           </a>
         ) : job.assigned_to ? (
           <p className="wa-hint">Add a phone number for {job.assigned_to} in Electricians to enable WhatsApp.</p>
         ) : null}
-        {job.assigned_to && canSharePhotos && (
-          <button className="btn-whatsapp btn-whatsapp--photos" onClick={sharePhotos}>
-            <WhatsAppIcon /> Send with {job.photos.length} photo{job.photos.length === 1 ? '' : 's'}
-          </button>
-        )}
       </div>
 
       {/* Solar: sub-type, system / fault details, RMA ticket */}
