@@ -134,7 +134,7 @@ input::placeholder, textarea::placeholder { color: #c5d0e8; }
 @media (prefers-reduced-motion: reduce) { .sq { transition: none; } .sq:hover { transform: none; } }
 
 .sq--electrical  { --tint: 29, 95, 209;   --halo: rgba(90, 155, 255, 0.45); }
-.sq--solar       { --tint: 25, 122, 61;   --halo: rgba(70, 220, 120, 0.45); }
+.sq--solar       { --tint: 30, 150, 60;   --halo: rgba(70, 230, 110, 0.5); }
 .sq--workshop    { --tint: 110, 118, 130; --halo: rgba(205, 215, 235, 0.45); }
 .sq--third_party { --tint: 123, 63, 181;  --halo: rgba(185, 120, 255, 0.45); }
 .sq--breakdown   { --tint: 192, 39, 27;   --halo: rgba(255, 90, 75, 0.45); }
@@ -184,9 +184,9 @@ input::placeholder, textarea::placeholder { color: #c5d0e8; }
 .sq-team-number, .sq-team-name { font-size: 36px; font-weight: 700; line-height: 1.15; }
 .sq-team-helpers { font-size: 12px; }
 
-/* coloured title band on each page */
+/* coloured title band on each page (colour comes from its sq--type class; blue if none) */
+.band:not([class*="sq--"]) { --tint: 29, 95, 209; }
 .band {
-  --tint: 29, 95, 209;
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
   padding: 18px 22px; border-radius: 26px; color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.34);
