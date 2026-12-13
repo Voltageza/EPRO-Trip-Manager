@@ -1,3 +1,4 @@
+import { cleanBoq } from './boq.js';
 // Solar job cards: sub-types (Faults, Installations, RMA/tickets) and their details.
 // The details are kept as JSON on the job (jobs.solar_json). Kept apart so it can be tested.
 
@@ -18,6 +19,9 @@ const TEXT_FIELDS = [
 ];
 export const FAULT_TYPES = ['no_output', 'battery', 'comms', 'tripping', 'other'];
 
+// Installation checklist: each item stores when it was ticked (null = not done)
+export const INSTALL_CHECKS = ['coc', 'sseg', 'photos', 'handover'];
+
 export function parseSolar(json) {
   try { return JSON.parse(json || '{}') || {}; } catch { return {}; }
 }
@@ -30,6 +34,14 @@ export function mergeSolar(oldJson, patch = {}, now = new Date().toISOString()) 
   }
   if (Array.isArray(patch.fault_types)) {
     s.fault_types = patch.fault_types.filter(t => FAULT_TYPES.includes(t));
+  }
+  // Installations: BOQ rows and checklist ticks
+  if (patch.boq !== undefined) s.boq = cleanBoq(patch.boq);
+  if (patch.checklist && typeof patch.checklist === 'object') {
+    s.checklist = { ...(s.checklist || {}) };
+    for (const k of INSTALL_CHECKS) {
+      if (patch.checklist[k] !== undefined) s.checklist[k] = patch.checklist[k] ? (s.checklist[k] || now) : null;
+    }
   }
   if (patch.rma_status !== undefined) {
     if (!RMA_STEPS.includes(patch.rma_status)) throw new Error('Unknown RMA step');

@@ -21,7 +21,7 @@ const STOCK_FILE = [
 
 // Read the file once, the first time someone searches
 let stock = null;
-function loadStock() {
+export function loadStock() {
   if (stock) return stock;
   stock = STOCK_FILE
     ? JSON.parse(readFileSync(STOCK_FILE, 'utf8')).map(([code, description]) => ({ code, description }))

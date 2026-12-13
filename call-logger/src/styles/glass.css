@@ -636,3 +636,23 @@ input::placeholder, textarea::placeholder { color: #c5d0e8; }
 .solar-step.on .solar-step-dot { background: #f5b81c; color: #111a30; }
 .solar-overdue { color: #ffb4a8; font-weight: 600; }
 .solar-kind-pick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+/* Solar installations: BOQ table and install checklist */
+.boq-paste { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.25); color: inherit; font: inherit; font-size: 14px; margin-top: 6px; }
+.boq-table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 14px; }
+.boq-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-dim); padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,.2); }
+.boq-table td { padding: 7px 8px; border-bottom: 1px solid rgba(255,255,255,.08); vertical-align: middle; }
+.boq-qty { width: 80px; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.25); color: inherit; font: inherit; }
+.boq-x { padding: 4px 12px; font-size: 12px; }
+.boq-nocode { font-size: 12px; color: #ffd27a; }
+.boq-ok { color: #8be8a4; font-weight: 600; }
+.boq-over { color: #ffd27a; font-weight: 600; }
+.boq-under { color: #ffb4a8; font-weight: 600; }
+.boq-extra td:first-child { font-style: italic; }
+.boq-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin: 6px 0 4px; }
+.boq-check { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.06); color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.boq-check.done { border-color: rgba(70,230,110,.55); background: rgba(30,150,60,.25); }
+.boq-check small { color: var(--ink-dim); }
+.boq-box { display: inline-grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 6px; border: 1.5px solid rgba(255,255,255,.5); font-weight: 700; }
+.boq-check.done .boq-box { background: rgba(30,150,60,.9); border-color: transparent; }
+@media (max-width: 600px) { .boq-table { font-size: 13px; } .boq-table td, .boq-table th { padding: 5px 4px; } }

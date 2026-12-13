@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { updateJob, makeRma } from '../api/api.js';
+import BoqPanel from './BoqPanel.jsx';
 import { SOLAR_KINDS, FAULT_TYPES, RMA_STEPS, RMA_WAIT_DAYS, solarKindOf, parseSolar, rmaDaysWaiting, rmaStepLabel } from '../jobTypes.js';
 
 // Solar details on a solar job card:
@@ -108,7 +109,7 @@ export default function SolarPanel({ job, onChanged }) {
           {kind === 'fault' && <button className="pill pill-glass" onClick={rma} disabled={busy}>Make RMA ticket</button>}
         </div>
       )}
-      {kind === 'install' && <p className="glass-note">BOQ and install checklist: coming in the next update.</p>}
+      {kind === 'install' && <BoqPanel job={job} locked={locked} onChanged={onChanged} />}
     </div>
   );
 }

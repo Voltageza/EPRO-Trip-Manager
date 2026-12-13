@@ -11,6 +11,8 @@ import { requireAdmin } from '../middleware/auth.js';
 import { tripTotals, TRIP_ROLES } from '../services/tripTotals.js';
 import { leadFor, lunchesFor, activeTeams } from '../services/lunch.js';
 import { SOLAR_KINDS, mergeSolar } from '../services/solar.js';
+import { readBoq, compareBoq } from '../services/boq.js';
+import { loadStock } from './stock.js';
 import { syncTrips } from '../services/tripSync.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -359,6 +361,28 @@ router.post('/', (req, res) => {
   }
 });
 
+// POST /api/jobs/:id/boq/read  { text } -> BOQ rows read from pasted text (nothing saved yet)
+router.post('/:id/boq/read', (req, res) => {
+  try {
+    res.locals.audited = true; // only reads, nothing changes
+    res.json(readBoq(String(req.body.text || '').slice(0, 50000), loadStock()));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/jobs/:id/boq -> the BOQ next to the stock the team used: { rows, extra }
+router.get('/:id/boq', (req, res) => {
+  try {
+    const job = db.prepare('SELECT solar_json FROM jobs WHERE id = ?').get(req.params.id);
+    if (!job) return res.status(404).json({ error: 'Job not found' });
+    const used = db.prepare('SELECT code, description, qty FROM job_stock WHERE job_id = ?').all(req.params.id);
+    res.json(compareBoq(parseSolarSafe(job.solar_json).boq || [], used));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // POST /api/jobs/:id/make-rma — a solar fault needs a part back to the supplier:
 // make an RMA/ticket card for the same customer, linked to this job, with the inverter details copied.
 router.post('/:id/make-rma', blockIfClosed, (req, res) => {
@@ -408,6 +432,11 @@ router.patch('/:id', blockIfClosed, blockIfInvoiced, (req, res) => {
       try { merged = mergeSolar(job.solar_json, req.body.solar); } catch (e) { return res.status(400).json({ error: e.message }); }
       updates.push('solar_json = ?');
       values.push(JSON.stringify(merged));
+      if (req.body.solar.boq !== undefined) res.locals.action = `saved BOQ (${merged.boq.length} items) on ${job.reference_number}`;
+      if (req.body.solar.checklist) {
+        const ticks = Object.entries(req.body.solar.checklist).map(([k, v]) => `${v ? 'ticked' : 'unticked'} ${k}`).join(', ');
+        res.locals.action = `${ticks} on install checklist ${job.reference_number}`;
+      }
       // RMA tickets: open while with the supplier, complete when closed
       if (req.body.solar.rma_status && req.body.status === undefined) {
         const closed = req.body.solar.rma_status === 'closed';

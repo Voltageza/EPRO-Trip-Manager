@@ -318,3 +318,6 @@ export const fetchDoneReport = (team, from, to) =>
 
 // Solar fault -> new RMA / supplier ticket card for the same customer
 export const makeRma = (jobId) => signoffCall(`${BASE}/jobs/${jobId}/make-rma`, postJson());
+// Solar installations: read a pasted BOQ (nothing saved), and the BOQ next to the stock used
+export const readBoq = (jobId, text) => signoffCall(`${BASE}/jobs/${jobId}/boq/read`, postJson({ text }));
+export const fetchBoq = (jobId) => signoffCall(`${BASE}/jobs/${jobId}/boq`);
