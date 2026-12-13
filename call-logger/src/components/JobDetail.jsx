@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import CustomerEdit from './CustomerEdit.jsx';
+import SolarPanel from './SolarPanel.jsx';
 import { fetchJob, updateJob, deleteJob, uploadPhotos, deletePhoto, fetchElectricians, fetchLinkedTrips, resendWebhook, archiveJob, restoreJob, fetchJobHistory, fetchTeams } from '../api/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { JOB_TYPES, typeLabel, STATUS_LABEL } from '../jobTypes.js';
@@ -427,6 +428,9 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
           </button>
         )}
       </div>
+
+      {/* Solar: sub-type, system / fault details, RMA ticket */}
+      {job.job_type === 'solar' && <SolarPanel key={`${job.id}-${job.updated_at}`} job={job} onChanged={() => { loadJob(); onUpdated?.(); }} />}
 
       {/* Sign-off: team's reason, or what was done + office buttons */}
       <SignOffReview job={job} isAdmin={isAdmin} onChanged={() => { loadJob(); onUpdated?.(); }} />

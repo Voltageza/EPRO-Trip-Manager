@@ -315,3 +315,6 @@ export const removeLunch = (jobId, lunchId) => signoffCall(`${BASE}/jobs/${jobId
 // Office: signed-off job cards of one team between two dates, for printing
 export const fetchDoneReport = (team, from, to) =>
   signoffCall(`${BASE}/jobs/report/done?team=${encodeURIComponent(team)}&from=${from}&to=${to}`);
+
+// Solar fault -> new RMA / supplier ticket card for the same customer
+export const makeRma = (jobId) => signoffCall(`${BASE}/jobs/${jobId}/make-rma`, postJson());

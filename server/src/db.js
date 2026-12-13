@@ -289,6 +289,10 @@ addColumn('job_trips', 'role', "TEXT NOT NULL DEFAULT 'to'");
 // Electricians' field app: 4-digit PIN (stored scrambled, never as the PIN itself)
 addColumn('electricians', 'pin_hash', 'TEXT');
 
+// Solar job cards: sub-type (fault | install | rma) and its details as JSON (see services/solar.js)
+addColumn('jobs', 'solar_kind', 'TEXT');
+addColumn('jobs', 'solar_json', 'TEXT');
+
 // Lunch breaks, per team per day (team = its lead's name). Times are ISO with the SA offset.
 // The field app starts/ends them; the office can add one the team forgot, or remove a wrong one.
 db.exec(`
