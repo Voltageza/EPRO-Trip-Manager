@@ -434,7 +434,8 @@ router.patch('/:id', blockIfClosed, blockIfInvoiced, (req, res) => {
       values.push(JSON.stringify(merged));
       if (req.body.solar.boq !== undefined) res.locals.action = `saved BOQ (${merged.boq.length} items) on ${job.reference_number}`;
       if (req.body.solar.checklist) {
-        const ticks = Object.entries(req.body.solar.checklist).map(([k, v]) => `${v ? 'ticked' : 'unticked'} ${k}`).join(', ');
+        const names = { coc: 'COC', sseg: 'SSEG / NERSA', photos: 'commissioning photos', handover: 'handover' };
+        const ticks = Object.entries(req.body.solar.checklist).map(([k, v]) => `${v ? 'ticked' : 'unticked'} ${names[k] || k}`).join(', ');
         res.locals.action = `${ticks} on install checklist ${job.reference_number}`;
       }
       // RMA tickets: open while with the supplier, complete when closed

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import CustomerEdit from './CustomerEdit.jsx';
 import SolarPanel from './SolarPanel.jsx';
+import { historyLine } from '../historyLine.js';
 import { fetchJob, updateJob, deleteJob, uploadPhotos, deletePhoto, fetchElectricians, fetchLinkedTrips, resendWebhook, archiveJob, restoreJob, fetchJobHistory, fetchTeams } from '../api/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { JOB_TYPES, typeLabel, STATUS_LABEL } from '../jobTypes.js';
@@ -503,9 +504,9 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
         <h3>History</h3>
         {history.length === 0 && <p className="detail-no-photos">No changes recorded yet</p>}
         {history.map(h => (
-          <div key={h.id}>
-            {new Date(h.at).toLocaleString('en-ZA')} &middot; <strong>{h.user_name}</strong> &middot; {h.action}
-            {h.new_value && <div><small>{h.old_value ? `${h.old_value} → ` : ''}{h.new_value}</small></div>}
+          <div key={h.id} className="history-line">
+            <span className="history-when">{new Date(h.at).toLocaleString('en-ZA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+            {' '}&middot; <strong>{h.user_name}</strong> &middot; {historyLine(h)}
           </div>
         ))}
       </div>

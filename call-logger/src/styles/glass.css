@@ -656,3 +656,6 @@ input::placeholder, textarea::placeholder { color: #c5d0e8; }
 .boq-box { display: inline-grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 6px; border: 1.5px solid rgba(255,255,255,.5); font-weight: 700; }
 .boq-check.done .boq-box { background: rgba(30,150,60,.9); border-color: transparent; }
 @media (max-width: 600px) { .boq-table { font-size: 13px; } .boq-table td, .boq-table th { padding: 5px 4px; } }
+/* Job card History: one line per change */
+.history-line { padding: 4px 0; font-size: 14px; border-bottom: 1px solid rgba(255,255,255,.06); }
+.history-when { color: var(--ink-dim); font-variant-numeric: tabular-nums; }
