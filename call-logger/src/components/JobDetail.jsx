@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import CustomerEdit from './CustomerEdit.jsx';
 import { fetchJob, updateJob, deleteJob, uploadPhotos, deletePhoto, fetchElectricians, fetchLinkedTrips, resendWebhook, archiveJob, restoreJob, fetchJobHistory, fetchTeams } from '../api/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { JOB_TYPES, typeLabel, STATUS_LABEL } from '../jobTypes.js';
@@ -270,13 +271,14 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
       {/* Customer info */}
       {job.customer_name && (
         <div className="detail-section">
-          <h3>Customer</h3>
-          <div className="detail-customer">
-            <strong>{job.customer_name}</strong>
-            {job.customer_phone && <span className="detail-customer-separator"> &middot; {job.customer_phone}</span>}
-            {job.customer_address && <span className="detail-customer-separator"> &middot; {job.customer_address}</span>}
-            {job.customer_email && <div className="detail-customer-email">Email: {job.customer_email}</div>}
-          </div>
+          <CustomerEdit customerId={job.customer_id} canEdit={Boolean(job.customer_id)} onSaved={() => { loadJob(); onUpdated?.(); }}>
+            <div className="detail-customer">
+              <strong>{job.customer_name}</strong>
+              {job.customer_phone && <span className="detail-customer-separator"> &middot; {job.customer_phone}</span>}
+              {job.customer_address && <span className="detail-customer-separator"> &middot; {job.customer_address}</span>}
+              {job.customer_email && <div className="detail-customer-email">Email: {job.customer_email}</div>}
+            </div>
+          </CustomerEdit>
         </div>
       )}
 

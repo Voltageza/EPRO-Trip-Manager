@@ -70,6 +70,12 @@ router.patch('/:id', (req, res) => {
       }
     }
     if (updates.length === 0) return res.json(customer);
+    if (req.body.name !== undefined && !String(req.body.name).trim()) {
+      return res.status(400).json({ error: 'The customer needs a name' });
+    }
+    // Activity log: which fields changed
+    const changed = fields.filter(f => req.body[f] !== undefined && String(req.body[f] ?? '') !== String(customer[f] ?? ''));
+    res.locals.action = `edited customer ${customer.name}${changed.length ? ': ' + changed.join(', ') : ' (no change)'}`;
 
     updates.push('updated_at = ?');
     values.push(new Date().toISOString());
