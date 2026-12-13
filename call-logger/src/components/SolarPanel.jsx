@@ -4,9 +4,8 @@ import { SOLAR_KINDS, FAULT_TYPES, RMA_STEPS, RMA_WAIT_DAYS, solarKindOf, parseS
 
 // Solar details on a solar job card:
 //  - sub-type: Faults / Installations / RMA tickets
-//  - Faults (and Installations): what is installed, fault type tiles, "Make RMA ticket"
+//  - Faults: fault type tiles, notes, "Make RMA ticket" (Jaco: no inverter/battery/panel fields)
 //  - RMA tickets: supplier, item, serial, ticket no., courier, and the steps Logged > ... > Closed
-const SYSTEM_FIELDS = [['make', 'Inverter make'], ['model', 'Model'], ['serial', 'Serial no.'], ['battery', 'Battery'], ['panels', 'Panels']];
 const RMA_FIELDS = [['supplier', 'Supplier'], ['item', 'Item'], ['rma_serial', 'Serial no.'], ['ticket_no', 'Supplier ticket no.'], ['sent_date', 'Date sent'], ['courier', 'Courier / waybill']];
 const when = (iso) => new Date(iso).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -23,13 +22,13 @@ export default function SolarPanel({ job, onChanged }) {
     setBusy(true); setError(''); setNote('');
     try { await updateJob(job.id, data); onChanged(); return true; } catch (e) { setError(e.message); return false; } finally { setBusy(false); }
   };
-  const fields = kind === 'rma' ? RMA_FIELDS : SYSTEM_FIELDS;
+  const fields = kind === 'rma' ? RMA_FIELDS : [];
   const changed = fields.some(([k]) => (form[k] || '') !== (saved[k] || ''))
-    || (kind !== 'rma' && ((form.fault_note || '') !== (saved.fault_note || '')
+    || (kind === 'fault' && ((form.fault_note || '') !== (saved.fault_note || '')
       || JSON.stringify(form.fault_types || []) !== JSON.stringify(saved.fault_types || [])));
   const saveDetails = () => {
     const solar = Object.fromEntries(fields.map(([k]) => [k, form[k] || '']));
-    if (kind !== 'rma') { solar.fault_types = form.fault_types || []; solar.fault_note = form.fault_note || ''; }
+    if (kind === 'fault') { solar.fault_types = form.fault_types || []; solar.fault_note = form.fault_note || ''; }
     save({ solar });
   };
   const toggleFault = (id) => setForm(f => {
@@ -77,16 +76,16 @@ export default function SolarPanel({ job, onChanged }) {
         </>
       )}
 
-      <div className="solar-grid">
+      {fields.length > 0 && <div className="solar-grid">
         {fields.map(([k, label]) => (
           <label key={k}>{label}
             <input type={k === 'sent_date' ? 'date' : 'text'} value={form[k] || ''} disabled={locked}
               onChange={e => setForm(f => ({ ...f, [k]: e.target.value }))} />
           </label>
         ))}
-      </div>
+      </div>}
 
-      {kind !== 'rma' && (
+      {kind === 'fault' && (
         <>
           <p className="solar-label">What is wrong?</p>
           <div className="pill-row">
@@ -103,7 +102,7 @@ export default function SolarPanel({ job, onChanged }) {
 
       {error && <div className="form-error">{error}</div>}
       {note && <p className="glass-note solar-made">{note}</p>}
-      {!locked && (
+      {!locked && kind !== 'install' && (
         <div className="solar-actions">
           <button className="pill pill-yellow" onClick={saveDetails} disabled={busy || !changed}>{busy ? 'Saving...' : 'Save solar details'}</button>
           {kind === 'fault' && <button className="pill pill-glass" onClick={rma} disabled={busy}>Make RMA ticket</button>}
