@@ -16,9 +16,13 @@ import adminRouter from './routes/admin.js';
 import locationsRouter from './routes/locations.js';
 import customersRouter from './routes/customers.js';
 import jobsRouter from './routes/jobs.js';
+import teamsRouter from './routes/teams.js';
+import stockRouter from './routes/stock.js';
+import fieldRouter from './routes/field.js';
 import microsoftRouter from './routes/microsoft.js';
 import webhooksRouter from './routes/webhooks.js';
 import { requireAuth } from './middleware/auth.js';
+import { auditMiddleware } from './services/activityLog.js';
 import { syncTrips, yesterday } from './services/tripSync.js';
 import { sendReminder } from './services/emailService.js';
 
@@ -35,6 +39,9 @@ app.use(express.json({ limit: '25mb' }));
 // Static file serving for uploads
 app.use('/uploads', express.static(uploadsDir));
 
+// Record every change in the activity log
+app.use('/api', auditMiddleware);
+
 // API routes
 app.use('/api/auth', authRouter);                   // public
 app.use('/api/trips', requireAuth, tripsRouter);
@@ -44,9 +51,15 @@ app.use('/api/vehicles', requireAuth, vehiclesRouter);
 app.use('/api/locations', requireAuth, locationsRouter);
 app.use('/api/customers', requireAuth, customersRouter);
 app.use('/api/jobs', requireAuth, jobsRouter);
+app.use('/api/teams', requireAuth, teamsRouter);
+app.use('/api/stock', requireAuth, stockRouter);
+app.use('/api/field', fieldRouter);                 // electricians' app: own PIN sign-in
 app.use('/api/microsoft', microsoftRouter);          // has own auth per-route (callback must be public)
 app.use('/api/webhooks', webhooksRouter);            // incoming webhooks (secret-based auth)
 app.use('/api/admin', adminRouter);                 // has own auth middleware
+
+// Electricians' field app: short address
+app.get('/field', (req, res) => res.redirect('/call-logger/field'));
 
 // Serve call-logger in production
 const callLoggerDist = resolve(__dirname, '../../call-logger/dist');

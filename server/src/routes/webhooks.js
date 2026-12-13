@@ -39,6 +39,10 @@ router.post('/makecom', (req, res) => {
       return res.status(404).json({ error: 'Job not found' });
     }
 
+    if (job.archived_at || job.deleted_at) {
+      return res.status(409).json({ error: 'Job is archived or deleted' });
+    }
+
     const now = new Date().toISOString();
 
     if (action === 'complete') {

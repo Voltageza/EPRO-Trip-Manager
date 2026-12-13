@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { fetchCustomers, createCustomer } from '../api/api.js';
 
-export default function CustomerSearch({ value, onChange }) {
+// onTyping (optional): tells the form what is typed in the box, so it can warn
+// when a name was typed but never picked from the list (it would not be saved).
+export default function CustomerSearch({ value, onChange, onTyping }) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
   const [showDropdown, setShowDropdown] = useState(false);
@@ -43,6 +45,7 @@ export default function CustomerSearch({ value, onChange }) {
 
   const selectCustomer = (customer) => {
     onChange(customer);
+    onTyping?.('');
     setQuery(customer.name);
     setShowDropdown(false);
   };
@@ -70,6 +73,7 @@ export default function CustomerSearch({ value, onChange }) {
 
   const clearSelection = () => {
     onChange(null);
+    onTyping?.('');
     setQuery('');
     setResults([]);
   };
@@ -93,7 +97,7 @@ export default function CustomerSearch({ value, onChange }) {
         type="text"
         placeholder="Search customers by name, phone, or address..."
         value={query}
-        onChange={e => setQuery(e.target.value)}
+        onChange={e => { setQuery(e.target.value); onTyping?.(e.target.value); }}
         onFocus={() => query.trim() && results.length > 0 && setShowDropdown(true)}
       />
 

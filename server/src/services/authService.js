@@ -15,7 +15,6 @@ const stmts = {
   updateActive: db.prepare('UPDATE users SET is_active = ?, updated_at = ? WHERE id = ?'),
   updatePassword: db.prepare('UPDATE users SET password = ?, updated_at = ? WHERE id = ?'),
   updateDefaultVehicle: db.prepare('UPDATE users SET default_vehicle = ?, updated_at = ? WHERE id = ?'),
-  deleteUser: db.prepare('DELETE FROM users WHERE id = ?'),
 };
 
 export function getUserCount() {
@@ -84,8 +83,4 @@ export function setDefaultVehicle(id, registration) {
   const now = new Date().toISOString();
   stmts.updateDefaultVehicle.run(registration || null, now, id);
   return stmts.findById.get(id);
-}
-
-export function deleteUser(id) {
-  return stmts.deleteUser.run(id);
 }

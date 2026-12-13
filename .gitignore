@@ -13,3 +13,7 @@ nul
 server/uploads/
 .claude/
 _ul
+
+# Pastel stock list: business data, copied to the server by hand (see deploy/README.md)
+server/data/stock.json
+stock.json

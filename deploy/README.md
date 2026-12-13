@@ -88,3 +88,21 @@ and `ProtectSystem=strict` makes that tree read-only for the service.
 
 **Health check treats HTTP 401 as healthy.** Every data route requires a token,
 so 401 means the API is alive and enforcing auth.
+
+## Job cards: stock list and field app (Dec 2026)
+
+**Pastel stock list.** The stock picker on the job card sign-off reads `stock.json`
+(rows of `[code, description, balance]`). It is business data, so it is NOT in
+this public repository. Put it next to the database on the server:
+
+```bash
+# from the office PC (Tailscale on), then restart the service
+scp "server/data/stock.json" root@<container>:/var/lib/epro-trips/stock.json
+ssh root@<container> "chown eprotrips:eprotrips /var/lib/epro-trips/stock.json && systemctl restart epro-trips"
+```
+
+Without the file the app still works; the stock search just finds nothing.
+To update it, copy a new export over it and restart.
+
+**Electricians' field app** is at `/field` (same address and port as the trip
+manager). Phones must be on the tailnet to reach it, like every other device.

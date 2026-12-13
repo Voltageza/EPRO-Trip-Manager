@@ -45,7 +45,7 @@ const getLinkedJob = db.prepare(`
   SELECT j.id, j.reference_number, j.status, j.description, j.assigned_to,
          c.name as customer_name
   FROM job_trips jt
-  JOIN jobs j ON jt.job_id = j.id
+  JOIN jobs j ON jt.job_id = j.id AND j.deleted_at IS NULL
   LEFT JOIN customers c ON j.customer_id = c.id
   WHERE jt.trip_id = ?
   LIMIT 1
@@ -205,6 +205,9 @@ router.delete('/by-date/:date', requireAdmin, (req, res) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     return res.status(400).json({ error: 'date must be YYYY-MM-DD' });
   }
+  // Keep a copy of what is about to be removed in the activity log
+  res.locals.before = db.prepare('SELECT * FROM trips WHERE trip_date = ?').all(date)
+    .map(({ raw_json, merge_snapshot, ...trip }) => trip);
   const result = deleteTripsByDate.run(date);
   res.json({ deleted: result.changes, date });
 });
@@ -315,6 +318,8 @@ router.delete('/:id/spares/:spareId', (req, res) => {
     return res.status(404).json({ error: 'Trip not found' });
   }
 
+  res.locals.before = db.prepare('SELECT * FROM trip_spares WHERE id = ? AND trip_id = ?')
+    .get(req.params.spareId, trip.id);
   const result = deleteSpare.run(req.params.spareId, trip.id);
   if (result.changes === 0) {
     return res.status(404).json({ error: 'Spare not found' });

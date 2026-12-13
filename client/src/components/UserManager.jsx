@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { fetchUsersApi, createUserApi, updateUserApi, deleteUserApi, fetchVehiclesApi } from '../api/tripsApi.js';
+import { fetchUsersApi, createUserApi, updateUserApi, fetchActivityApi, fetchVehiclesApi } from '../api/tripsApi.js';
 
 export default function UserManager({ onClose }) {
   const [users, setUsers] = useState([]);
@@ -63,11 +63,12 @@ export default function UserManager({ onClose }) {
     }
   };
 
-  const handleDelete = async (user) => {
-    if (!confirm(`Delete user "${user.username}"? This cannot be undone.`)) return;
+  // Activity log (loaded on request)
+  const [activity, setActivity] = useState(null);
+  const toggleActivity = async () => {
+    if (activity) return setActivity(null);
     try {
-      await deleteUserApi(user.id);
-      loadUsers();
+      setActivity(await fetchActivityApi());
     } catch (err) {
       setError(err.message);
     }
@@ -143,9 +144,6 @@ export default function UserManager({ onClose }) {
                       <button onClick={() => { setResetId(u.id); setResetPw(''); }} className="um-btn">
                         Reset PW
                       </button>
-                      <button onClick={() => handleDelete(u)} className="um-btn um-btn-danger">
-                        Delete
-                      </button>
                     </td>
                   </tr>
                 ))}
@@ -161,7 +159,7 @@ export default function UserManager({ onClose }) {
                   type="password"
                   value={resetPw}
                   onChange={e => setResetPw(e.target.value)}
-                  minLength={4}
+                  minLength={10}
                   required
                   autoFocus
                 />
@@ -169,6 +167,29 @@ export default function UserManager({ onClose }) {
                 <button type="button" className="um-btn" onClick={() => setResetId(null)}>Cancel</button>
               </div>
             </form>
+          )}
+
+          <button className="um-btn" onClick={toggleActivity}>
+            {activity ? 'Hide activity log' : 'Show activity log'}
+          </button>
+          {activity && (
+            <div style={{ maxHeight: 300, overflow: 'auto' }}>
+              <table className="um-table">
+                <thead><tr><th>When</th><th>Who</th><th>What</th><th>Change</th></tr></thead>
+                <tbody>
+                  {activity.map(a => (
+                    <tr key={a.id}>
+                      <td>{new Date(a.at).toLocaleString('en-ZA')}</td>
+                      <td>{a.user_name}</td>
+                      <td>{a.action}{a.entity_id ? ` #${a.entity_id}` : ''}</td>
+                      <td style={{ wordBreak: 'break-word' }}>
+                        <small>{a.old_value ? `${a.old_value} → ` : ''}{a.new_value}</small>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
 
           {!showCreate ? (
@@ -187,7 +208,7 @@ export default function UserManager({ onClose }) {
               </div>
               <div className="login-field">
                 <label>Password</label>
-                <input type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} required minLength={4} />
+                <input type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)} required minLength={10} />
               </div>
               <div className="login-field">
                 <label>Role</label>

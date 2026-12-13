@@ -152,8 +152,16 @@ export default function TripCard({
   }
 
   async function handleSaveLocation(endpoint) {
-    const lat = endpoint === 'start' ? trip.start_lat : trip.end_lat;
-    const lng = endpoint === 'start' ? trip.start_lng : trip.end_lng;
+    let lat, lng;
+    if (endpoint === 'start') {
+      lat = trip.start_lat; lng = trip.start_lng;
+    } else if (endpoint === 'end') {
+      lat = trip.end_lat; lng = trip.end_lng;
+    } else if (endpoint.startsWith('stop-')) {
+      const idx = parseInt(endpoint.split('-')[1], 10);
+      lat = (trip.stops[idx] || {}).lat;
+      lng = (trip.stops[idx] || {}).lng;
+    }
     if (!locationName.trim() || lat == null || lng == null) return;
     setSavingLocation(true);
     try {
@@ -390,8 +398,10 @@ export default function TripCard({
                 onSaveLocation={handleSaveLocation}
               />
               {(trip.stops || []).map((stop, i) => {
+                const stopEndpoint = `stop-${i}`;
                 const stopAddr = cleanAddress(stop.address);
                 const savedStopLoc = stop.lat != null ? findNearbyLocation(stop.lat, stop.lng, locations) : null;
+                const isNamingStop = namingEndpoint === stopEndpoint;
                 return (
                   <div key={i} className="trip-address route-stop-addr">
                     <span className="route-stop-label">Stop {i + 1}</span>
@@ -399,14 +409,48 @@ export default function TripCard({
                     {stopAddr}
                     {savedStopLoc && <span className="geo-name">{savedStopLoc.name}</span>}
                     {!savedStopLoc && stop.lat != null && (
-                      <a
-                        className="geo-link"
-                        href={`https://www.google.com/maps?q=${stop.lat},${stop.lng}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title="Open in Google Maps"
-                        onClick={e => e.stopPropagation()}
-                      >&#x1F4CD;</a>
+                      <>
+                        <a
+                          className="geo-link"
+                          href={`https://www.google.com/maps?q=${stop.lat},${stop.lng}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Open in Google Maps"
+                          onClick={e => e.stopPropagation()}
+                        >&#x1F4CD;</a>
+                        {!isNamingStop && (
+                          <button
+                            className="geo-add-btn"
+                            title="Name this location"
+                            onClick={e => { e.stopPropagation(); setNamingEndpoint(stopEndpoint); setLocationName(''); }}
+                          >+</button>
+                        )}
+                        {isNamingStop && (
+                          <span className="geo-add-form" onClick={e => e.stopPropagation()}>
+                            <input
+                              type="text"
+                              placeholder="Location name..."
+                              value={locationName}
+                              onChange={e => setLocationName(e.target.value)}
+                              onKeyDown={e => {
+                                if (e.key === 'Enter') handleSaveLocation(stopEndpoint);
+                                if (e.key === 'Escape') { setNamingEndpoint(null); setLocationName(''); }
+                              }}
+                              autoFocus
+                            />
+                            <button
+                              onClick={() => handleSaveLocation(stopEndpoint)}
+                              disabled={savingLocation || !locationName.trim()}
+                            >
+                              {savingLocation ? '...' : 'Save'}
+                            </button>
+                            <button
+                              className="geo-cancel-btn"
+                              onClick={() => { setNamingEndpoint(null); setLocationName(''); }}
+                            >&times;</button>
+                          </span>
+                        )}
+                      </>
                     )}
                     {(stop.distance_km != null || stop.duration_minutes != null) && (
                       <span className="stop-leg-stats">
