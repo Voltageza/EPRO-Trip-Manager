@@ -76,7 +76,7 @@ export async function updateCustomer(id, data) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
-  if (!res.ok) throw new Error('Failed to update customer');
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Failed to update customer');
   return res.json();
 }
 
