@@ -3,6 +3,11 @@ import React from 'react';
 // Simple line icons (24x24, drawn with the current text colour).
 // Used instead of emoji so the field app looks clean and the same on every phone.
 const PATHS = {
+  bolt: <path d="M13 2 4 14h7l-1 8 9-12h-7z" />,
+  panel: <><path d="M4 4h16l-2 11H6zM9.3 4 8.7 15M14.7 4l.6 11M4.9 9.5h14.2M12 15v4M8 21h8" /></>,
+  users: <><circle cx="9" cy="8" r="3.2" /><path d="M3 20a6 6 0 0 1 12 0M16 4.6a3.2 3.2 0 0 1 0 6.3M17.5 14.2A6 6 0 0 1 21 20" /></>,
+  inbox: <path d="M3 13h5l1.5 3h5L16 13h5M5.5 5h13L21 13v6H3v-6z" />,
+  receipt: <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3" />,
   cup: <path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v3M12 3v3" />,
   map: <path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14" />,
   check: <path d="M20 6 9 17l-5-5" />,

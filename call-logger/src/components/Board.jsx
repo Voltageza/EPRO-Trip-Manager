@@ -1,5 +1,6 @@
 import React from 'react';
 import JobSquares from './JobSquares.jsx';
+import Icon from './Icon.jsx';
 import { JOB_TYPES, isOpen, typeLabel, STATUS_LABEL, pageOf, teamNamesOf } from '../jobTypes.js';
 
 // Every word typed must appear somewhere on the card (any order, any case)
@@ -9,6 +10,10 @@ function matches(job, query) {
     STATUS_LABEL[job.status]].filter(Boolean).join(' ').toLowerCase();
   return query.toLowerCase().split(/\s+/).filter(Boolean).every(word => text.includes(word));
 }
+
+// Line icon for each square
+const BOARD_ICONS = { electrical: 'bolt', solar: 'panel', workshop: 'wrench', third_party: 'users',
+  breakdown: 'alert', unallocated: 'inbox', ready: 'receipt' };
 
 // The front page: seven coloured squares (six job types + Ready to invoice). Each shows how many jobs are open.
 export default function Board({ jobs, teams, onOpen, onNewJob, onAllCards, onSelectJob, query, setQuery }) {
@@ -56,6 +61,7 @@ export default function Board({ jobs, teams, onOpen, onNewJob, onAllCards, onSel
       <div className="sq-grid sq-grid--board">
         {squares.map(s => (
           <button key={s.id} className={`sq sq-board sq--${s.id}`} onClick={() => onOpen(s.id)}>
+            <span className="sq-board-icon"><Icon name={BOARD_ICONS[s.id] || 'box'} size={40} /></span>
             <span className="sq-board-name">{s.label}</span>
             <span className="sq-board-count">
               <span className="sq-board-number">{s.count}</span>
