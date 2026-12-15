@@ -154,3 +154,10 @@ export function rmaDaysWaiting(s, now = Date.now()) {
   if (!['sent', 'awaiting'].includes(s.rma_status) || !s.rma_status_at) return null;
   return Math.floor((now - Date.parse(s.rma_status_at)) / 86400000);
 }
+
+// Where the team drove from to get to this customer (asked on the trip step)
+export const TRAVEL_FROM = [
+  { id: 'office',   icon: 'home', label: 'From Electrical Pro' },
+  { id: 'customer', icon: 'pin',  label: 'From previous customer' },
+];
+export const travelFromLabel = (id) => TRAVEL_FROM.find(t => t.id === id)?.label || '';

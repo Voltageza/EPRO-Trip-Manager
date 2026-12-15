@@ -781,12 +781,14 @@ router.post('/:id/not-finished', blockIfClosed, blockIfInvoiced, (req, res) => {
 });
 
 // POST /api/jobs/:id/finish  { work_done: [...], work_note, stock: [{code, description, qty, source, price}],
-//                              trips: [{ id, role }], vehicle_reg }   (role: to | stock | home; old trip_ids still work)
+//                              trips: [{ id, role }], vehicle_reg, travel_from }   (role: to | stock | home | private; old trip_ids still work)
+//   travel_from: office (from Electrical Pro) | customer (from the previous customer)
 //   stock source: pulled | boot | other (other: typed description, optional price)
 // The team signs the job off. It moves to "Ready to invoice" for the office.
 router.post('/:id/finish', blockIfClosed, blockIfInvoiced, (req, res) => {
   try {
     const { work_done, work_note, stock = [], trip_ids = [], vehicle_reg } = req.body;
+    const travel_from = ['office', 'customer'].includes(req.body.travel_from) ? req.body.travel_from : null;
     const trips = Array.isArray(req.body.trips) ? req.body.trips : trip_ids.map(id => ({ id, role: 'to' }));
     const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(req.params.id);
     if (!job) return res.status(404).json({ error: 'Job not found' });
@@ -824,11 +826,11 @@ router.post('/:id/finish', blockIfClosed, blockIfInvoiced, (req, res) => {
       for (const t of trips) link.run(req.params.id, t.id, TRIP_ROLES.includes(t.role) ? t.role : 'to');
 
       db.prepare(`
-        UPDATE jobs SET status = 'done', work_done = ?, work_note = ?, vehicle_reg = ?,
+        UPDATE jobs SET status = 'done', work_done = ?, work_note = ?, vehicle_reg = ?, travel_from = ?,
                finished_at = ?, finished_by = ?, waiting_reason = NULL, waiting_note = NULL,
                sent_back_reason = NULL, updated_at = ?
         WHERE id = ?
-      `).run(JSON.stringify(work_done), work_note || null, vehicle_reg || null,
+      `).run(JSON.stringify(work_done), work_note || null, vehicle_reg || null, travel_from,
         now, req.user.display_name || req.user.username, now, req.params.id);
     });
     saveAll();
