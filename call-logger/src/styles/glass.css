@@ -3,7 +3,7 @@
    Loaded after index.css, so these rules win.
    ================================================================ */
 :root {
-  --paper: #131c33;
+  --paper: #223050;
   --paper-raised: rgba(255, 255, 255, 0.08);
   --paper-recessed: rgba(7, 13, 28, 0.45);
   --paper-hover: rgba(255, 255, 255, 0.14);
@@ -32,7 +32,7 @@ body {
     radial-gradient(480px 420px at 30% 68%, rgba(160, 70, 220, 0.38), transparent 70%),
     radial-gradient(560px 460px at 62% 92%, rgba(245, 184, 28, 0.34), transparent 70%),
     radial-gradient(420px 380px at 8% 92%, rgba(30, 160, 90, 0.4), transparent 70%),
-    #131c33;   /* a bit lighter than the first navy (#070d1c), Jaco Dec 15 */
+    #223050;   /* lighter navy (first was #070d1c), Jaco Dec 15 */
   background-attachment: fixed;
   color: var(--ink);
 }
