@@ -67,7 +67,8 @@ export function tripTotals(trips) {
   return {
     ...part(trips),
     labour_min: trips.filter(t => role(t) === 'to').reduce((n, t) => n + (t.labour_min || 0), 0),
-    to: part(trips.filter(t => role(t) === 'to')),
+    // The drive to a private stop is on the way to the customer: show it under Travel to customer
+    to: part(trips.filter(t => role(t) === 'to' || role(t) === 'private')),
     stock: part(trips.filter(t => role(t) === 'stock')),
     home: part(trips.filter(t => role(t) === 'home')),
     private: { count: priv.length, stop_min: priv.reduce((n, t) => n + (t.labour_min || 0), 0) },
