@@ -6,8 +6,9 @@
 //   'stock'   = a trip to the office or a supplier to fetch stock. Travel only.
 //   'home'    = back to the office after the last job of the day. Travel only.
 //   'private' = a trip that ends at a PRIVATE stop (shop, food, own errand).
-//               The drive there and the time stopped count on NO job.
-// Travel (time and km) = all trips except private ones. Only 'to' trips add labour.
+//               Jaco's rule (Dec 15): the DRIVE still counts as travel on the customer's job;
+//               only the time STOPPED there counts on no job.
+// Travel (time and km) = all trips, private ones included. Only 'to' trips add labour.
 // Lunch: any lunch break that falls inside customer labour time is taken off the labour.
 export const TRIP_ROLES = ['to', 'stock', 'home', 'private'];
 
@@ -37,7 +38,6 @@ export function tripTotals(trips, lunches = []) {
   const roleOf = (t) => (TRIP_ROLES.includes(t.role) ? t.role : 'to');
   const to = trips.filter(t => roleOf(t) === 'to');
   const priv = trips.filter(t => roleOf(t) === 'private');
-  const work = trips.filter(t => roleOf(t) !== 'private');
   const breaks = lunches
     .map(l => [toMs(l.start_at), toMs(l.end_at)])
     .filter(([s, e]) => s != null && e != null && e > s);
@@ -54,7 +54,7 @@ export function tripTotals(trips, lunches = []) {
     lunch += eaten;
   }
 
-  const all = part(work);
+  const all = part(trips);
   return {
     km: all.km,
     travel_min: all.travel_min,
@@ -63,6 +63,6 @@ export function tripTotals(trips, lunches = []) {
     to: part(to),
     stock: part(trips.filter(t => roleOf(t) === 'stock')),
     home: part(trips.filter(t => roleOf(t) === 'home')),
-    private: { ...part(priv), stop_min: priv.reduce((n, t) => n + (t.labour_min || 0), 0) },
+    private: { count: priv.length, stop_min: priv.reduce((n, t) => n + (t.labour_min || 0), 0) },
   };
 }

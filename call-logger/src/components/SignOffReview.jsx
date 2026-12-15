@@ -71,8 +71,8 @@ export default function SignOffReview({ job, isAdmin, onChanged }) {
           <div><span>Labour</span><strong>{hoursText(data.totals.labour_min)}{data.totals.lunch_min ? ' (lunch taken off)' : ''}</strong></div>
           <div><span>Kilometres</span><strong>{data.totals.km} km</strong></div>
           <div><span>Lunch</span><strong>{data.totals.lunch_min ? `${hoursText(data.totals.lunch_min)}, not billed` : '-'}</strong></div>
-          <div><span>Private stops</span><strong>{data.totals.private.km || data.totals.private.stop_min
-            ? `${hoursText(data.totals.private.travel_min + data.totals.private.stop_min)} · ${data.totals.private.km} km, not billed` : '-'}</strong></div>
+          <div><span>Private stops</span><strong>{data.totals.private.count || data.totals.private.stop_min
+            ? `${hoursText(data.totals.private.stop_min)} stopped, not billed (drive counted as travel)` : '-'}</strong></div>
         </>}
       </div>
 

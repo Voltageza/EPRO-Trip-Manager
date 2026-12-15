@@ -53,24 +53,24 @@ export const TRIP_BLOCKS = [
   { id: 'labour', icon: 'clock', label: 'At customer',        hint: 'Labour, worked out' },
   { id: 'home',   icon: 'home', label: 'Back to office',     hint: 'Only after the last job' },
   { id: 'stock',  icon: 'box', label: 'Fetch stock',        hint: 'Office or supplier' },
-  { id: 'private', icon: 'cup', label: 'Private stop',      hint: 'Shop, food: on no job' },
+  { id: 'private', icon: 'cup', label: 'Private stop',      hint: 'Shop, food: stop time on no job' },
 ];
 export const tripBlockOf = (role) => TRIP_BLOCKS.find(b => b.id === (role || 'to')) || TRIP_BLOCKS[0];
 
-// Same rule as the server (server/src/services/tripTotals.js): every trip except private ones is travel,
-// only 'to' trips add labour. (Lunch is taken off labour on the server, from the team's lunch log.)
+// Same rule as the server (server/src/services/tripTotals.js): every trip is travel (the drive to a
+// private stop too); only the time stopped at a private stop is on no job. Only 'to' trips add labour. (Lunch is taken off labour on the server, from the team's lunch log.)
 export function tripTotals(trips) {
   const r1 = (n) => Math.round(n * 10) / 10;
   const part = (list) => ({ km: r1(list.reduce((n, t) => n + (t.distance_km || 0), 0)), travel_min: list.reduce((n, t) => n + (t.travel_min || 0), 0) });
   const role = (t) => (['to', 'stock', 'home', 'private'].includes(t.role) ? t.role : 'to');
   const priv = trips.filter(t => role(t) === 'private');
   return {
-    ...part(trips.filter(t => role(t) !== 'private')),
+    ...part(trips),
     labour_min: trips.filter(t => role(t) === 'to').reduce((n, t) => n + (t.labour_min || 0), 0),
     to: part(trips.filter(t => role(t) === 'to')),
     stock: part(trips.filter(t => role(t) === 'stock')),
     home: part(trips.filter(t => role(t) === 'home')),
-    private: { ...part(priv), stop_min: priv.reduce((n, t) => n + (t.labour_min || 0), 0) },
+    private: { count: priv.length, stop_min: priv.reduce((n, t) => n + (t.labour_min || 0), 0) },
   };
 }
 
