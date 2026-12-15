@@ -2,10 +2,11 @@ import React, { useState, useEffect, useRef } from 'react';
 import CustomerSearch from './CustomerSearch.jsx';
 import PhotoUpload from './PhotoUpload.jsx';
 import { createJob, uploadPhotos, fetchTeams } from '../api/api.js';
-import { JOB_TYPES } from '../jobTypes.js';
+import { JOB_TYPES, SOLAR_KINDS } from '../jobTypes.js';
 
 export default function JobForm({ onCreated, onCancel, defaultType = 'electrical' }) {
   const [jobType, setJobType] = useState(defaultType);
+  const [solarKind, setSolarKind] = useState('fault'); // Solar sub-type: fault | install | rma
   const [customer, setCustomer] = useState(null);
   const [customerText, setCustomerText] = useState(''); // typed in the customer box but not picked yet
   const [assignedTo, setAssignedTo] = useState('');
@@ -48,6 +49,7 @@ export default function JobForm({ onCreated, onCancel, defaultType = 'electrical
         special_instructions: specialInstructions.trim() || null,
         priority,
         job_type: jobType,
+        solar_kind: jobType === 'solar' ? solarKind : undefined,
       });
 
       if (photos.length > 0) {
@@ -85,6 +87,14 @@ export default function JobForm({ onCreated, onCancel, defaultType = 'electrical
               </button>
             ))}
           </div>
+          {jobType === 'solar' && (
+            <div className="pill-row solar-kind-pick">
+              {SOLAR_KINDS.map(k => (
+                <button type="button" key={k.id} className={`pill ${solarKind === k.id ? 'pill-yellow' : 'pill-glass'}`}
+                  aria-pressed={solarKind === k.id} onClick={() => setSolarKind(k.id)}>{k.label}</button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="form-section">

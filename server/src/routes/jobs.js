@@ -10,6 +10,9 @@ import { fireWebhook } from '../services/webhookService.js';
 import { requireAdmin } from '../middleware/auth.js';
 import { tripTotals, TRIP_ROLES } from '../services/tripTotals.js';
 import { leadFor, lunchesFor, activeTeams } from '../services/lunch.js';
+import { SOLAR_KINDS, mergeSolar } from '../services/solar.js';
+import { readBoq, compareBoq } from '../services/boq.js';
+import { loadStock } from './stock.js';
 import { syncTrips } from '../services/tripSync.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -310,11 +313,13 @@ router.post('/', (req, res) => {
     const now = new Date().toISOString();
     const reference_number = generateRefNumber();
     const status = assigned_to ? 'assigned' : 'unassigned';
+    // Solar cards have a sub-type: fault (default), install or rma
+    const solar_kind = job_type === 'solar' ? (SOLAR_KINDS.includes(req.body.solar_kind) ? req.body.solar_kind : 'fault') : null;
 
     const result = db.prepare(`
       INSERT INTO jobs (reference_number, customer_id, assigned_to, description,
-                        special_instructions, status, priority, created_by, created_at, updated_at, job_type)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        special_instructions, status, priority, created_by, created_at, updated_at, job_type, solar_kind)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       reference_number,
       customer_id || null,
@@ -326,7 +331,8 @@ router.post('/', (req, res) => {
       req.user.id,
       now,
       now,
-      job_type
+      job_type,
+      solar_kind
     );
 
     const job = db.prepare(`
@@ -355,6 +361,55 @@ router.post('/', (req, res) => {
   }
 });
 
+// POST /api/jobs/:id/boq/read  { text } -> BOQ rows read from pasted text (nothing saved yet)
+router.post('/:id/boq/read', (req, res) => {
+  try {
+    res.locals.audited = true; // only reads, nothing changes
+    res.json(readBoq(String(req.body.text || '').slice(0, 50000), loadStock()));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/jobs/:id/boq -> the BOQ next to the stock the team used: { rows, extra }
+router.get('/:id/boq', (req, res) => {
+  try {
+    const job = db.prepare('SELECT solar_json FROM jobs WHERE id = ?').get(req.params.id);
+    if (!job) return res.status(404).json({ error: 'Job not found' });
+    const used = db.prepare('SELECT code, description, qty FROM job_stock WHERE job_id = ?').all(req.params.id);
+    res.json(compareBoq(parseSolarSafe(job.solar_json).boq || [], used));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/jobs/:id/make-rma — a solar fault needs a part back to the supplier:
+// make an RMA/ticket card for the same customer, linked to this job, with the inverter details copied.
+router.post('/:id/make-rma', blockIfClosed, (req, res) => {
+  try {
+    const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(req.params.id);
+    if (!job) return res.status(404).json({ error: 'Job not found' });
+    const from = parseSolarSafe(job.solar_json);
+    const now = new Date().toISOString();
+    const solar = mergeSolar('{}', {
+      item: [from.make, from.model].filter(Boolean).join(' '), rma_serial: from.serial || '', rma_status: 'logged',
+    }, now);
+    solar.from_job_id = job.id;
+    solar.from_ref = job.reference_number;
+    const ref = generateRefNumber();
+    const r = db.prepare(`
+      INSERT INTO jobs (reference_number, customer_id, description, status, priority, created_by, created_at, updated_at,
+                        job_type, solar_kind, solar_json)
+      VALUES (?, ?, ?, 'in_progress', 'normal', ?, ?, ?, 'solar', 'rma', ?)
+    `).run(ref, job.customer_id, `RMA for ${job.reference_number}: ${job.description || ''}`.trim(), req.user.id, now, now, JSON.stringify(solar));
+    res.locals.action = `made RMA ticket ${ref} from ${job.reference_number}`;
+    res.status(201).json(jobWithCustomer(r.lastInsertRowid));
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+const parseSolarSafe = (j) => { try { return JSON.parse(j || '{}') || {}; } catch { return {}; } };
+
 // PATCH /api/jobs/:id — update job
 router.patch('/:id', blockIfClosed, blockIfInvoiced, (req, res) => {
   try {
@@ -364,9 +419,35 @@ router.patch('/:id', blockIfClosed, blockIfInvoiced, (req, res) => {
     if (req.body.job_type !== undefined && !JOB_TYPES.includes(req.body.job_type)) {
       return res.status(400).json({ error: 'Unknown job type' });
     }
-    const fields = ['customer_id', 'assigned_to', 'description', 'special_instructions', 'status', 'priority', 'job_type'];
+    if (req.body.solar_kind !== undefined && req.body.solar_kind !== null && !SOLAR_KINDS.includes(req.body.solar_kind)) {
+      return res.status(400).json({ error: 'Unknown solar sub-type' });
+    }
+    const fields = ['customer_id', 'assigned_to', 'description', 'special_instructions', 'status', 'priority', 'job_type', 'solar_kind'];
     const updates = [];
     const values = [];
+
+    // Solar details (inverter, fault types, RMA ticket): merged into the stored JSON
+    if (req.body.solar && typeof req.body.solar === 'object') {
+      let merged;
+      try { merged = mergeSolar(job.solar_json, req.body.solar); } catch (e) { return res.status(400).json({ error: e.message }); }
+      updates.push('solar_json = ?');
+      values.push(JSON.stringify(merged));
+      if (req.body.solar.boq !== undefined) res.locals.action = `saved BOQ (${merged.boq.length} items) on ${job.reference_number}`;
+      if (req.body.solar.checklist) {
+        const names = { coc: 'COC', sseg: 'SSEG / NERSA', photos: 'commissioning photos', handover: 'handover' };
+        const ticks = Object.entries(req.body.solar.checklist).map(([k, v]) => `${v ? 'ticked' : 'unticked'} ${names[k] || k}`).join(', ');
+        res.locals.action = `${ticks} on install checklist ${job.reference_number}`;
+      }
+      // RMA tickets: open while with the supplier, complete when closed
+      if (req.body.solar.rma_status && req.body.status === undefined) {
+        const closed = req.body.solar.rma_status === 'closed';
+        if (closed && job.status !== 'complete') {
+          updates.push('status = ?', 'completed_at = ?'); values.push('complete', new Date().toISOString());
+        } else if (!closed && ['unassigned', 'complete'].includes(job.status)) {
+          updates.push('status = ?', 'completed_at = ?'); values.push('in_progress', null);
+        }
+      }
+    }
 
     for (const field of fields) {
       if (req.body[field] !== undefined) {
@@ -731,10 +812,11 @@ router.post('/:id/finish', blockIfClosed, blockIfInvoiced, (req, res) => {
         const qty = Number(s.qty);
         const source = STOCK_SOURCES.includes(s.source) ? s.source : 'pulled';
         const description = String(s.description || '').trim();
-        // Pulled and boot stock come from the Pastel list (have a code); Other is typed
+        // Pulled and boot stock come from the Pastel list (have a code), or from a BOQ line
+        // that is not in the Pastel list (no code); Other is typed
         const code = source === 'other' ? 'OTHER' : String(s.code || '');
         const price = source === 'other' && Number(s.price) > 0 ? Number(s.price) : null;
-        if (code && description && qty > 0) addStock.run(req.params.id, code, description, qty, source, price);
+        if (description && qty > 0) addStock.run(req.params.id, code, description, qty, source, price);
       }
       // Trips: replace the links with what the team picked now, each with its role
       db.prepare('DELETE FROM job_trips WHERE job_id = ?').run(req.params.id);

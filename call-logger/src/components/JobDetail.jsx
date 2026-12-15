@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import CustomerEdit from './CustomerEdit.jsx';
+import SolarPanel from './SolarPanel.jsx';
+import { historyLine } from '../historyLine.js';
 import { fetchJob, updateJob, deleteJob, uploadPhotos, deletePhoto, fetchElectricians, fetchLinkedTrips, resendWebhook, archiveJob, restoreJob, fetchJobHistory, fetchTeams } from '../api/api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { JOB_TYPES, typeLabel, STATUS_LABEL } from '../jobTypes.js';
@@ -238,7 +240,11 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
       if (!navigator.canShare({ files })) throw new Error('This browser cannot share photos');
       await navigator.share({ files, text, title: job.reference_number });
     } catch (err) {
-      if (err.name !== 'AbortError') alert('Could not share the photos: ' + err.message);
+      if (err.name === 'AbortError') return;
+      // Share window not available: open the normal WhatsApp chat instead (photo links are in the text)
+      const link = buildWhatsAppLink();
+      if (link) window.open(link, '_blank', 'noopener');
+      else alert('Could not share the photos: ' + err.message);
     }
   };
 
@@ -414,19 +420,23 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
             </select>
           </div>
         </div>
-        {whatsappLink ? (
+        {/* One WhatsApp button. With photos: the Share window sends the real photos (pick WhatsApp,
+            then the person). Without photos: opens WhatsApp straight to the team leader. */}
+        {job.assigned_to && canSharePhotos ? (
+          <button className="btn-whatsapp" onClick={sharePhotos}>
+            <WhatsAppIcon /> Send to {job.assigned_to} via WhatsApp ({job.photos.length} photo{job.photos.length === 1 ? '' : 's'})
+          </button>
+        ) : whatsappLink ? (
           <a href={whatsappLink} target="_blank" rel="noopener noreferrer" className="btn-whatsapp">
             <WhatsAppIcon /> Send to {job.assigned_to} via WhatsApp
           </a>
         ) : job.assigned_to ? (
           <p className="wa-hint">Add a phone number for {job.assigned_to} in Electricians to enable WhatsApp.</p>
         ) : null}
-        {job.assigned_to && canSharePhotos && (
-          <button className="btn-whatsapp btn-whatsapp--photos" onClick={sharePhotos}>
-            <WhatsAppIcon /> Send with {job.photos.length} photo{job.photos.length === 1 ? '' : 's'}
-          </button>
-        )}
       </div>
+
+      {/* Solar: sub-type, system / fault details, RMA ticket */}
+      {job.job_type === 'solar' && <SolarPanel key={`${job.id}-${job.updated_at}`} job={job} onChanged={() => { loadJob(); onUpdated?.(); }} />}
 
       {/* Sign-off: team's reason, or what was done + office buttons */}
       <SignOffReview job={job} isAdmin={isAdmin} onChanged={() => { loadJob(); onUpdated?.(); }} />
@@ -499,9 +509,9 @@ export default function JobDetail({ jobId, onBack, onUpdated }) {
         <h3>History</h3>
         {history.length === 0 && <p className="detail-no-photos">No changes recorded yet</p>}
         {history.map(h => (
-          <div key={h.id}>
-            {new Date(h.at).toLocaleString('en-ZA')} &middot; <strong>{h.user_name}</strong> &middot; {h.action}
-            {h.new_value && <div><small>{h.old_value ? `${h.old_value} → ` : ''}{h.new_value}</small></div>}
+          <div key={h.id} className="history-line">
+            <span className="history-when">{new Date(h.at).toLocaleString('en-ZA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+            {' '}&middot; <strong>{h.user_name}</strong> &middot; {historyLine(h)}
           </div>
         ))}
       </div>

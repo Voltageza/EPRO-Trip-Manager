@@ -61,19 +61,24 @@ app.use('/api/admin', adminRouter);                 // has own auth middleware
 // Electricians' field app: short address
 app.get('/field', (req, res) => res.redirect('/call-logger/field'));
 
+// The page itself (index.html) is never cached, so browsers and phones always pick up a new
+// version after an update. The script and style files have a new name each build, so they can be cached.
+const noCacheHtml = (res, path) => { if (path.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache'); };
+const sendPage = (res, file) => { res.setHeader('Cache-Control', 'no-cache'); res.sendFile(file); };
+
 // Serve call-logger in production
 const callLoggerDist = resolve(__dirname, '../../call-logger/dist');
-app.use('/call-logger', express.static(callLoggerDist));
+app.use('/call-logger', express.static(callLoggerDist, { setHeaders: noCacheHtml }));
 app.get('/call-logger/*', (req, res) => {
-  res.sendFile(resolve(callLoggerDist, 'index.html'));
+  sendPage(res, resolve(callLoggerDist, 'index.html'));
 });
 
 // Serve built React app in production (trip manager — catch-all)
 const clientDist = resolve(__dirname, '../../client/dist');
-app.use(express.static(clientDist));
+app.use(express.static(clientDist, { setHeaders: noCacheHtml }));
 app.get('*', (req, res, next) => {
   if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) return next();
-  res.sendFile(resolve(clientDist, 'index.html'));
+  sendPage(res, resolve(clientDist, 'index.html'));
 });
 
 // Cron: auto-sync yesterday's trips

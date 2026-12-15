@@ -608,3 +608,86 @@ input::placeholder, textarea::placeholder { color: #c5d0e8; }
 
 /* Second WhatsApp button: share the job with its photos */
 .btn-whatsapp--photos { margin-left: 10px; border: none; cursor: pointer; font: inherit; }
+
+/* Solar: sub-squares on the Solar page */
+.sq-grid--sub { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 16px 0 8px; }
+.sq-sub { aspect-ratio: auto; min-height: 110px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; padding: 16px 18px; }
+.sq-sub-name { font-size: 18px; font-weight: 700; }
+.sq-sub-count { font-size: 34px; font-weight: 800; line-height: 1; }
+.sq-sub--on { outline: 3px solid #f5b81c; outline-offset: 2px; }
+.sq-subtag { display: inline-block; align-self: flex-start; margin-top: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(0,0,0,.28); }
+.sq-overdue { color: #ffb4a8; }
+@media (max-width: 640px) { .sq-grid--sub { grid-template-columns: 1fr; } .sq-sub { min-height: 72px; flex-direction: row; align-items: center; } }
+
+/* Solar panel on the job card */
+.solar-panel .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
+.solar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 8px 0; }
+.solar-grid label, .solar-note { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-dim); }
+.solar-grid input, .solar-note textarea { padding: 9px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.25); color: inherit; font: inherit; font-size: 15px; }
+.solar-label { margin: 10px 0 0; font-size: 13px; color: var(--ink-dim); }
+.solar-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.solar-steps { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.solar-step { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25);
+  background: rgba(255,255,255,.06); color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.solar-step-dot { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.15); font-size: 12px; font-weight: 700; }
+.solar-step.done { border-color: rgba(70, 230, 110, .5); }
+.solar-step.done .solar-step-dot { background: rgba(30, 150, 60, .8); }
+.solar-step.on { border-color: #f5b81c; background: rgba(245, 184, 28, .18); font-weight: 700; }
+.solar-step.on .solar-step-dot { background: #f5b81c; color: #111a30; }
+.solar-overdue { color: #ffb4a8; font-weight: 600; }
+.solar-kind-pick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+/* Solar installations: BOQ table and install checklist */
+.boq-paste { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.25); color: inherit; font: inherit; font-size: 14px; margin-top: 6px; }
+.boq-table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 14px; }
+.boq-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--ink-dim); padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,.2); }
+.boq-table td { padding: 7px 8px; border-bottom: 1px solid rgba(255,255,255,.08); vertical-align: middle; }
+.boq-qty { width: 80px; padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: rgba(0,0,0,.25); color: inherit; font: inherit; }
+.boq-x { padding: 4px 12px; font-size: 12px; }
+.boq-nocode { font-size: 12px; color: #ffd27a; }
+.boq-ok { color: #8be8a4; font-weight: 600; }
+.boq-over { color: #ffd27a; font-weight: 600; }
+.boq-under { color: #ffb4a8; font-weight: 600; }
+.boq-extra td:first-child { font-style: italic; }
+.boq-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin: 6px 0 4px; }
+.boq-check { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.06); color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.boq-check.done { border-color: rgba(70,230,110,.55); background: rgba(30,150,60,.25); }
+.boq-check small { color: var(--ink-dim); }
+.boq-box { display: inline-grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 6px; border: 1.5px solid rgba(255,255,255,.5); font-weight: 700; }
+.boq-check.done .boq-box { background: rgba(30,150,60,.9); border-color: transparent; }
+@media (max-width: 600px) { .boq-table { font-size: 13px; } .boq-table td, .boq-table th { padding: 5px 4px; } }
+/* Job card History: one line per change */
+.history-line { padding: 4px 0; font-size: 14px; border-bottom: 1px solid rgba(255,255,255,.06); }
+.history-when { color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+/* Field app: BOQ on the job card */
+.fx-boq { margin-bottom: 14px; }
+.fx-boq-qty { min-width: 44px; text-align: right; font-size: 18px; }
+.fx-row--hit:disabled { opacity: .55; }
+
+/* ---------- Board squares: dark glass card, glowing icon tile in the type's colour ---------- */
+.sq.sq-board {
+  align-items: center; justify-content: center; text-align: center; gap: 14px; padding: 7%;
+  color: #ffffff;
+  border: 1px solid rgba(var(--tint), 0.55);
+  border-radius: 22px;
+  background:
+    radial-gradient(90% 55% at 50% 100%, rgba(var(--tint), 0.16), rgba(var(--tint), 0) 70%),
+    linear-gradient(180deg, rgba(38, 42, 48, 0.86), rgba(22, 25, 30, 0.9));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 0 26px rgba(var(--tint), 0.28), 0 18px 40px rgba(0, 0, 0, 0.5);
+}
+.sq.sq-board:hover, .sq.sq-board:focus-visible {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 0 1px rgba(var(--tint), 0.8), 0 0 38px rgba(var(--tint), 0.5), 0 18px 40px rgba(0, 0, 0, 0.5);
+}
+.sq-board-icon {
+  display: grid; place-items: center; width: 84px; height: 84px; border-radius: 22px; color: #ffffff;
+  background: linear-gradient(160deg, rgba(var(--tint), 1), rgba(var(--tint), 0.72));
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45), 0 0 24px rgba(var(--tint), 0.55);
+}
+.sq-board-icon .icon { width: 44px; height: 44px; stroke-width: 1.9; }
+.sq.sq-board .sq-board-name { font-size: clamp(19px, 2.4vw, 26px); line-height: 1.2; }
+.sq.sq-board .sq-board-count { flex-direction: row; align-items: baseline; justify-content: center; gap: 6px; color: rgba(255, 255, 255, 0.72); }
+.sq.sq-board .sq-board-number { font-size: clamp(26px, 3vw, 34px); color: #ffffff; }
+/* Yellow and grey tiles: keep the dark text off the card, white icon on a slightly deeper tile */
+.sq.sq-board.sq--unallocated, .sq.sq-board.sq--workshop { color: #ffffff; }
+.sq.sq-board.sq--unallocated .sq-board-icon { color: #1b1f27; }
+@media (max-width: 600px) { .sq-board-icon { width: 64px; height: 64px; border-radius: 18px; } .sq-board-icon .icon { width: 34px; height: 34px; } }
