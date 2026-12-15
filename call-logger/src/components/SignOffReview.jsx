@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { fetchSignoff, markInvoiced, sendBack, reopenJob, addLunch, removeLunch } from '../api/api.js';
 import { printJobCards } from '../printCards.js';
+import SignOffEdit from './SignOffEdit.jsx';
 import { travelFromLabel, workDoneLabel, waitingLabel, hoursText, STOCK_SOURCES, tripBlockOf, tripMapUrl } from '../jobTypes.js';
 
 // The office side of sign-off, shown inside the job card details.
@@ -18,7 +19,8 @@ export default function SignOffReview({ job, isAdmin, onChanged }) {
   const [showBack, setShowBack] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [lunchForm, setLunchForm] = useState(null); // { date, start, end } while adding a lunch
+  const [lunchForm, setLunchForm] = useState(null);
+  const [editing, setEditing] = useState(false); // office correcting work done / stock // { date, start, end } while adding a lunch
 
   const signedOff = Boolean(job.finished_at) && ['done', 'complete'].includes(job.status);
   useEffect(() => {
@@ -55,12 +57,22 @@ export default function SignOffReview({ job, isAdmin, onChanged }) {
     <div className="detail-section signoff-review">
       <div className="detail-section-header">
         <h3>Sign-off</h3>
-        <button className="btn-text" onClick={print} disabled={!data}>🖨 Print job card</button>
+        <span>
+          {job.status === 'done' && !job.invoiced_at && data && !editing && (
+            <button className="btn-text" onClick={() => setEditing(true)}>Edit work done / stock</button>
+          )}
+          <button className="btn-text" onClick={print} disabled={!data}>🖨 Print job card</button>
+        </span>
       </div>
       <p className="glass-note">
         Signed off by <strong>{job.finished_by}</strong> on {when(job.finished_at)}
         {job.invoiced_at && <> · Invoiced by <strong>{job.invoiced_by}</strong> on {when(job.invoiced_at)}</>}
       </p>
+
+      {editing && data && (
+        <SignOffEdit job={job} stock={data.stock} onCancel={() => setEditing(false)}
+          onSaved={(d) => { setData(d); setEditing(false); onChanged(); }} />
+      )}
 
       <div className="so-review-grid">
         <div><span>Work done</span><strong>{work.map(workDoneLabel).join(', ') || '-'}</strong></div>

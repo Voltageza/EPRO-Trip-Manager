@@ -780,6 +780,21 @@ router.post('/:id/not-finished', blockIfClosed, blockIfInvoiced, (req, res) => {
   }
 });
 
+// Replace a job's stock list. Pulled and boot stock come from the Pastel list (have a code),
+// or from a BOQ line that is not in the Pastel list (no code); Other is typed (code OTHER, optional price).
+function saveStock(jobId, stock) {
+  db.prepare('DELETE FROM job_stock WHERE job_id = ?').run(jobId);
+  const add = db.prepare('INSERT INTO job_stock (job_id, code, description, qty, source, price) VALUES (?, ?, ?, ?, ?, ?)');
+  for (const s of Array.isArray(stock) ? stock : []) {
+    const qty = Number(s.qty);
+    const source = STOCK_SOURCES.includes(s.source) ? s.source : 'pulled';
+    const description = String(s.description || '').trim();
+    const code = source === 'other' ? 'OTHER' : String(s.code || '');
+    const price = source === 'other' && Number(s.price) > 0 ? Number(s.price) : null;
+    if (description && qty > 0) add.run(jobId, code, description, qty, source, price);
+  }
+}
+
 // POST /api/jobs/:id/finish  { work_done: [...], work_note, stock: [{code, description, qty, source, price}],
 //                              trips: [{ id, role }], vehicle_reg, travel_from }   (role: to | stock | home | private; old trip_ids still work)
 //   travel_from: office (from Electrical Pro) | customer (from the previous customer)
@@ -808,18 +823,7 @@ router.post('/:id/finish', blockIfClosed, blockIfInvoiced, (req, res) => {
     const now = new Date().toISOString();
     const saveAll = db.transaction(() => {
       // Stock: replace the list with what the team picked now
-      db.prepare('DELETE FROM job_stock WHERE job_id = ?').run(req.params.id);
-      const addStock = db.prepare('INSERT INTO job_stock (job_id, code, description, qty, source, price) VALUES (?, ?, ?, ?, ?, ?)');
-      for (const s of stock) {
-        const qty = Number(s.qty);
-        const source = STOCK_SOURCES.includes(s.source) ? s.source : 'pulled';
-        const description = String(s.description || '').trim();
-        // Pulled and boot stock come from the Pastel list (have a code), or from a BOQ line
-        // that is not in the Pastel list (no code); Other is typed
-        const code = source === 'other' ? 'OTHER' : String(s.code || '');
-        const price = source === 'other' && Number(s.price) > 0 ? Number(s.price) : null;
-        if (description && qty > 0) addStock.run(req.params.id, code, description, qty, source, price);
-      }
+      saveStock(req.params.id, stock);
       // Trips: replace the links with what the team picked now, each with its role
       db.prepare('DELETE FROM job_trips WHERE job_id = ?').run(req.params.id);
       const link = db.prepare('INSERT OR IGNORE INTO job_trips (job_id, trip_id, role) VALUES (?, ?, ?)');
@@ -858,6 +862,29 @@ router.post('/:id/invoiced', blockIfClosed, blockIfInvoiced, (req, res) => {
     const updated = jobWithCustomer(req.params.id);
     res.json(updated);
     fireWebhook('job_completed', updated);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/jobs/:id/signoff-edit  { work_done: [...], work_note, stock: [...] }
+// The office corrects what the team signed off (wrong tile, typo, wrong stock) before invoicing.
+router.post('/:id/signoff-edit', blockIfClosed, blockIfInvoiced, (req, res) => {
+  try {
+    const job = db.prepare('SELECT status, finished_at FROM jobs WHERE id = ?').get(req.params.id);
+    if (!job) return res.status(404).json({ error: 'Job not found' });
+    if (!job.finished_at || job.status !== 'done') return res.status(409).json({ error: 'Only signed-off jobs can be corrected' });
+    const { work_done, work_note, stock } = req.body;
+    if (!Array.isArray(work_done) || work_done.length === 0) return res.status(400).json({ error: 'Tick at least one "what was done"' });
+    if (work_done.includes('other') && !String(work_note || '').trim()) return res.status(400).json({ error: 'Other needs a short note' });
+    const before = db.prepare('SELECT COUNT(*) AS n FROM job_stock WHERE job_id = ?').get(req.params.id).n;
+    db.transaction(() => {
+      db.prepare('UPDATE jobs SET work_done = ?, work_note = ?, updated_at = ? WHERE id = ?')
+        .run(JSON.stringify(work_done), String(work_note || '').trim() || null, new Date().toISOString(), req.params.id);
+      if (Array.isArray(stock)) saveStock(req.params.id, stock);
+    })();
+    res.locals.action = `office corrected sign-off (work done${Array.isArray(stock) ? `, stock ${before} -> ${stock.length} items` : ''})`;
+    res.json(signoffSummary(req.params.id));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
