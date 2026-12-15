@@ -695,3 +695,10 @@ input::placeholder, textarea::placeholder { color: #c5d0e8; }
 .fx-sub { margin: 4px 0 8px; font-weight: 700; font-size: 17px; }
 .fx-tiles--2 { grid-template-columns: 1fr 1fr; margin-bottom: 14px; }
 .fx-tiles--2 .fx-tile { min-height: 72px; flex-direction: row; align-items: center; gap: 12px; }
+/* Office: correct a signed-off card */
+.so-edit { margin: 10px 0 16px; padding: 14px; border-radius: 16px; border: 1px solid rgba(245,184,28,.5); background: rgba(0,0,0,.18); }
+.so-edit h4 { margin: 6px 0 8px; }
+.so-edit-search { width: 100%; box-sizing: border-box; margin: 6px 0; }
+.so-edit-hit { display: flex; gap: 10px; align-items: baseline; width: 100%; text-align: left; padding: 8px 10px; margin: 4px 0; border-radius: 10px;
+  border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: inherit; font: inherit; cursor: pointer; }
+.so-edit-hit small { color: var(--ink-dim); } .so-edit-hit span { margin-left: auto; color: #f5b81c; font-weight: 700; }

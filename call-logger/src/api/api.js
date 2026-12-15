@@ -321,3 +321,5 @@ export const makeRma = (jobId) => signoffCall(`${BASE}/jobs/${jobId}/make-rma`, 
 // Solar installations: read a pasted BOQ (nothing saved), and the BOQ next to the stock used
 export const readBoq = (jobId, text) => signoffCall(`${BASE}/jobs/${jobId}/boq/read`, postJson({ text }));
 export const fetchBoq = (jobId) => signoffCall(`${BASE}/jobs/${jobId}/boq`);
+// Office: correct the team's sign-off (work done, note, stock) before invoicing
+export const editSignoff = (id, data) => signoffCall(`${BASE}/jobs/${id}/signoff-edit`, postJson(data));
