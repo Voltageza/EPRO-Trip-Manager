@@ -36,20 +36,20 @@ test('old trips without a role count as travel to the customer', () => {
 test('missing numbers and no trips give zeros', () => {
   assert.deepEqual(tripTotals([]), { km: 0, travel_min: 0, labour_min: 0, lunch_min: 0,
     to: { km: 0, travel_min: 0 }, stock: { km: 0, travel_min: 0 }, home: { km: 0, travel_min: 0 },
-    private: { km: 0, travel_min: 0, stop_min: 0 } });
+    private: { count: 0, stop_min: 0 } });
   assert.equal(tripTotals([{ role: 'to', labour_min: null }]).labour_min, 0);
 });
 
 // ---- Private stops and lunch (Dec 13) ----
-test('a private stop counts on no job: no km, no travel, no labour', () => {
+test('a private stop: the drive is travel on the job, only the stop time is on no job', () => {
   const t = tripTotals([
     { role: 'to', distance_km: 50, travel_min: 50, labour_min: 60 },
     { role: 'private', distance_km: 3, travel_min: 6, labour_min: 20 }, // to the shop, 20 min there
   ]);
-  assert.equal(t.km, 50);
-  assert.equal(t.travel_min, 50);
+  assert.equal(t.km, 53);
+  assert.equal(t.travel_min, 56);
   assert.equal(t.labour_min, 60);
-  assert.deepEqual(t.private, { km: 3, travel_min: 6, stop_min: 20 });
+  assert.deepEqual(t.private, { count: 1, stop_min: 20 });
 });
 
 const visit = { role: 'to', distance_km: 10, travel_min: 15, labour_min: 240,

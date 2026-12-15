@@ -369,11 +369,11 @@ export default function SignOff({ jobId, teamLead, onClose }) {
                 const isLabour = b.id === 'labour';
                 const part = sums[b.id];
                 const isPrivate = b.id === 'private';
-                const used = part && (part.km || part.travel_min);
+                const used = isPrivate ? part && part.count : part && (part.km || part.travel_min);
                 const big = isLabour ? hoursText(sums.labour_min)
-                  : isPrivate ? (used ? hoursText(part.travel_min + part.stop_min) : '-')
+                  : isPrivate ? (used ? hoursText(part.stop_min) : '-')
                   : used ? hoursText(part.travel_min) : '-';
-                const small = isLabour ? b.hint : isPrivate && used ? `${part.km} km · on no job` : used ? `${part.km} km` : b.hint;
+                const small = isLabour ? b.hint : isPrivate && used ? 'stopped · on no job' : used ? `${part.km} km` : b.hint;
                 return (
                   <button key={b.id} className={`fx-block fx-block--${b.id} ${block === b.id ? 'on' : ''}`}
                     onClick={() => !isLabour && setBlock(b.id)} disabled={isLabour}>
@@ -459,7 +459,7 @@ export default function SignOff({ jobId, teamLead, onClose }) {
             })}
             <div><span>Travel</span><strong>{hoursText(totals.travel)} · {totals.km} km</strong></div>
             <div><span>Labour</span><strong>{hoursText(totals.labour)}</strong></div>
-            {sums.private.km > 0 && <div><span>Private stops</span><strong>{hoursText(sums.private.travel_min + sums.private.stop_min)} · on no job</strong></div>}
+            {sums.private.count > 0 && <div><span>Private stops</span><strong>{hoursText(sums.private.stop_min)} stopped · on no job</strong></div>}
           </div>
           <div className="fx-nav">
             <button className="pill pill-glass fx-back" onClick={back}><Icon name="left" size={18} /> Back</button>

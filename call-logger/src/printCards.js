@@ -5,7 +5,7 @@ import { workDoneLabel, hoursText, STOCK_SOURCES, tripBlockOf } from './jobTypes
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const when = (iso) => (iso ? new Date(iso).toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short' }) : '');
 const workOf = (job) => { try { return JSON.parse(job.work_done || '[]'); } catch { return []; } };
-const privMin = (tot) => (tot?.private?.travel_min || 0) + (tot?.private?.stop_min || 0);
+const privMin = (tot) => tot?.private?.stop_min || 0;  // only the time stopped; the drive is travel
 
 // One job card as HTML
 function cardHtml(job, data) {
