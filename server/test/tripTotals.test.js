@@ -50,6 +50,7 @@ test('a private stop: the drive is travel on the job, only the stop time is on n
   assert.equal(t.travel_min, 56);
   assert.equal(t.labour_min, 60);
   assert.deepEqual(t.private, { count: 1, stop_min: 20 });
+  assert.deepEqual(t.to, { km: 53, travel_min: 56 }); // drive to the stop shows under Travel to customer
 });
 
 const visit = { role: 'to', distance_km: 10, travel_min: 15, labour_min: 240,
