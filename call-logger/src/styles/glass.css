@@ -702,3 +702,11 @@ input::placeholder, textarea::placeholder { color: #c5d0e8; }
 .so-edit-hit { display: flex; gap: 10px; align-items: baseline; width: 100%; text-align: left; padding: 8px 10px; margin: 4px 0; border-radius: 10px;
   border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: inherit; font: inherit; cursor: pointer; }
 .so-edit-hit small { color: var(--ink-dim); } .so-edit-hit span { margin-left: auto; color: #f5b81c; font-weight: 700; }
+/* Print job cards: tick which cards to print (or delete) */
+.pr-table tbody tr { cursor: pointer; }
+.pr-table .pr-tick { width: 34px; text-align: center; }
+.pr-table .pr-tick input { width: 18px; height: 18px; cursor: pointer; }
+.pr-table tr.pr-off td { opacity: 0.45; }
+.pr-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+.pr-delete { background: transparent; border: 1px solid #f87171; color: #fca5a5; }
+.pr-delete:hover:not(:disabled) { background: rgba(248, 113, 113, 0.15); }
