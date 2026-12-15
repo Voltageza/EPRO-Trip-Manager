@@ -3,7 +3,7 @@ import {
   fetchJob, uploadPhotos, markNotFinished, finishJob, searchStock, fetchVehicles, fetchDayTrips, fetchSignoff,
 } from '../api/api.js';
 import Icon from './Icon.jsx';
-import { WAITING_REASONS, WORK_DONE, STOCK_SOURCES, TRIP_BLOCKS, tripBlockOf, tripTotals, workDoneLabel, hoursText, typeLabel, tripMapUrl, looksLikePrivateStop, parseSolar } from '../jobTypes.js';
+import { WAITING_REASONS, WORK_DONE, STOCK_SOURCES, TRIP_BLOCKS, tripBlockOf, tripTotals, workDoneLabel, hoursText, typeLabel, tripMapUrl, looksLikePrivateStop, parseSolar, TRAVEL_FROM } from '../jobTypes.js';
 
 // Sign-off for one job card, made for the team leader on a phone or tablet.
 // Big clear buttons with simple line icons, one question per screen, almost no typing.
@@ -45,6 +45,7 @@ export default function SignOff({ jobId, teamLead, onClose }) {
   const [nearDays, setNearDays] = useState({ prev: null, next: null }); // nearest days that have trips
   const [picked, setPicked] = useState({});      // trip id -> trip, with role: to | home | stock
   const [block, setBlock] = useState('to');      // which trip block is being filled
+  const [travelFrom, setTravelFrom] = useState(null); // office | customer
   const [notPrivate, setNotPrivate] = useState({}); // trip ids where the team said "No, not a private stop"
 
   // Load the card, the bakkies, and anything already saved (e.g. after "sent back")
@@ -54,6 +55,7 @@ export default function SignOff({ jobId, teamLead, onClose }) {
       if (j.work_done) { try { setWork(JSON.parse(j.work_done)); } catch { /* ignore */ } }
       if (j.work_note) setWorkNote(j.work_note);
       if (j.vehicle_reg) setVehicle(j.vehicle_reg);
+      if (j.travel_from) setTravelFrom(j.travel_from);
     }).catch(e => setError(e.message));
     fetchSignoff(jobId).then(s => {
       setStock(s.stock);
@@ -152,7 +154,7 @@ export default function SignOff({ jobId, teamLead, onClose }) {
   const send = () => run(async () => {
     await finishJob(jobId, {
       work_done: work, work_note: workNote, stock,
-      trips: tripList.map(t => ({ id: t.id, role: t.role || 'to' })), vehicle_reg: vehicle || null,
+      trips: tripList.map(t => ({ id: t.id, role: t.role || 'to' })), vehicle_reg: vehicle || null, travel_from: travelFrom,
     });
     go('sent');
   });
@@ -361,6 +363,11 @@ export default function SignOff({ jobId, teamLead, onClose }) {
       {step === 'trips' && (
         <>
           <h2 className="fx-q">Trips for this job</h2>
+          {/* Where did the team drive from to get here? */}
+          <p className="fx-sub">Where did you drive from?</p>
+          <div className="fx-tiles fx-tiles--2">
+            {TRAVEL_FROM.map(f => <Tile key={f.id} icon={f.icon} label={f.label} on={travelFrom === f.id} onClick={() => setTravelFrom(f.id)} />)}
+          </div>
           <p className="glass-note">Tap a box on the left, then tap the trips that belong in it.</p>
           <div className="fx-trip-layout">
             {/* Left: the boxes, each with its km and time */}
@@ -439,7 +446,8 @@ export default function SignOff({ jobId, teamLead, onClose }) {
               </div>
             </div>
           </div>
-          {nav(true, tripList.length ? 'Next' : 'No trip')}
+          {!travelFrom && tripList.some(t => (t.role || 'to') === 'to') && <p className="glass-note">Pick where you drove from.</p>}
+          {nav(Boolean(travelFrom) || !tripList.some(t => (t.role || 'to') === 'to'), tripList.length ? 'Next' : 'No trip')}
         </>
       )}
 

@@ -691,3 +691,7 @@ input::placeholder, textarea::placeholder { color: #c5d0e8; }
 .sq.sq-board.sq--unallocated, .sq.sq-board.sq--workshop { color: #ffffff; }
 .sq.sq-board.sq--unallocated .sq-board-icon { color: #1b1f27; }
 @media (max-width: 600px) { .sq-board-icon { width: 64px; height: 64px; border-radius: 18px; } .sq-board-icon .icon { width: 34px; height: 34px; } }
+/* Trip step: "Where did you drive from?" */
+.fx-sub { margin: 4px 0 8px; font-weight: 700; font-size: 17px; }
+.fx-tiles--2 { grid-template-columns: 1fr 1fr; margin-bottom: 14px; }
+.fx-tiles--2 .fx-tile { min-height: 72px; flex-direction: row; align-items: center; gap: 12px; }

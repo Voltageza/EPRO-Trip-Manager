@@ -291,6 +291,7 @@ addColumn('electricians', 'pin_hash', 'TEXT');
 
 // Solar job cards: sub-type (fault | install | rma) and its details as JSON (see services/solar.js)
 addColumn('jobs', 'solar_kind', 'TEXT');
+addColumn('jobs', 'travel_from', 'TEXT');    // where the team drove from: office (Electrical Pro) | customer (previous customer)
 addColumn('jobs', 'solar_json', 'TEXT');
 
 // Lunch breaks, per team per day (team = its lead's name). Times are ISO with the SA offset.

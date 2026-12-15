@@ -1,6 +1,6 @@
 // Printing signed-off job cards, in the layout of the paper job card.
 // Used for one card (Print job card on the card) and for the team report (many cards).
-import { workDoneLabel, hoursText, STOCK_SOURCES, tripBlockOf } from './jobTypes.js';
+import { workDoneLabel, hoursText, STOCK_SOURCES, tripBlockOf, travelFromLabel } from './jobTypes.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const when = (iso) => (iso ? new Date(iso).toLocaleString('en-ZA', { dateStyle: 'medium', timeStyle: 'short' }) : '');
@@ -33,7 +33,7 @@ function cardHtml(job, data) {
 </div>
 <h2>Job description</h2><p>${esc(job.description)}</p>
 <h2>Work done</h2><p>${esc(work.map(workDoneLabel).join(', '))}${job.work_note ? '<br>' + esc(job.work_note) : ''}</p>
-<h2>Trips</h2>
+<h2>Trips</h2>${job.travel_from ? `<p>${esc(travelFromLabel(job.travel_from))}</p>` : ''}
 <table><tr><th>Kind</th><th>Date</th><th>Bakkie</th><th>From</th><th>To</th><th>Travel</th><th>km</th><th>Labour</th></tr>${trips || '<tr><td colspan="8">None</td></tr>'}</table>
 <h2>Time split</h2>
 <table><tr><th>Travel</th><th>km</th><th>Labour</th><th>Lunch (not billed)</th><th>Private stops (not billed)</th></tr>

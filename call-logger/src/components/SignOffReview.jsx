@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { fetchSignoff, markInvoiced, sendBack, reopenJob, addLunch, removeLunch } from '../api/api.js';
 import { printJobCards } from '../printCards.js';
-import { workDoneLabel, waitingLabel, hoursText, STOCK_SOURCES, tripBlockOf, tripMapUrl } from '../jobTypes.js';
+import { travelFromLabel, workDoneLabel, waitingLabel, hoursText, STOCK_SOURCES, tripBlockOf, tripMapUrl } from '../jobTypes.js';
 
 // The office side of sign-off, shown inside the job card details.
 //  - "Not finished yet": shows the team's reason
@@ -67,7 +67,7 @@ export default function SignOffReview({ job, isAdmin, onChanged }) {
         {job.work_note && <div><span>Note</span><strong>{job.work_note}</strong></div>}
         {data && <>
           {/* The day split: what is billed (travel, labour) and what is not (lunch, private stops) */}
-          <div><span>Travel</span><strong>{hoursText(data.totals.travel_min)}</strong></div>
+          <div><span>Travel</span><strong>{hoursText(data.totals.travel_min)}{job.travel_from ? ` · ${travelFromLabel(job.travel_from)}` : ''}</strong></div>
           <div><span>Labour</span><strong>{hoursText(data.totals.labour_min)}{data.totals.lunch_min ? ' (lunch taken off)' : ''}</strong></div>
           <div><span>Kilometres</span><strong>{data.totals.km} km</strong></div>
           <div><span>Lunch</span><strong>{data.totals.lunch_min ? `${hoursText(data.totals.lunch_min)}, not billed` : '-'}</strong></div>
